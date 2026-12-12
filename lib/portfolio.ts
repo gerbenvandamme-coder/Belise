@@ -6,8 +6,7 @@ export const PORTFOLIO_BUCKET = 'portfolio';
 export const PORTFOLIO_CATEGORIES: readonly { id: PortfolioCategoryId; title: string }[] = [
   { id: 'nails', title: 'Nagels' },
   { id: 'hair', title: 'Haarverzorging' },
-  { id: 'waxing', title: 'Ontharing' },
-  { id: 'massage', title: 'Massage' },
+  // Ontharing en massage staan bewust niet in het portfolio: daar maak je geen resultaatfoto's van.
 ];
 
 export type PortfolioEntry = {

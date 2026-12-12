@@ -102,9 +102,11 @@ type FormValues = {
   clientNotes: string;
   /** Toestemming om foto's van het resultaat op Instagram te delen. Standaard uit. */
   photoSocialConsent: boolean;
+  /** Uitdrukkelijk verzoek om uitvoering binnen de herroepingstermijn (art. VI.49 WER). */
+  earlyPerformanceConsent: boolean;
 };
 
-const EMPTY_FORM: FormValues = { clientNotes: '', photoSocialConsent: false };
+const EMPTY_FORM: FormValues = { clientNotes: '', photoSocialConsent: false, earlyPerformanceConsent: false };
 const FALLBACK_ERROR = 'Er ging iets mis. Probeer het later opnieuw.';
 
 const SECTION_HEADING = 'font-serif text-2xl font-normal text-primary';
@@ -144,10 +146,22 @@ const SLOT_UNAVAILABLE_CODE = 'SLOT_UNAVAILABLE';
 const SLOT_UNAVAILABLE_MESSAGE = 'Dit tijdslot is net bezet. Kies een andere tijd.';
 
 /** Vertaalt een fout van de create_booking RPC naar een melding voor de klant. */
-function readBookingError(error: { message: string; code?: string }): {
+function readBookingError(error: { message: string; code?: string; hint?: string }): {
   message: string;
   slotLost: boolean;
 } {
+  if (error.message.includes('ONLINE_BOOKING_BLOCKED')) {
+    return {
+      message: 'Online boeken is voor jouw account niet mogelijk. Stuur de salon een bericht via WhatsApp of Instagram om een afspraak te maken.',
+      slotLost: false,
+    };
+  }
+  if (error.message.includes('MAX_OPEN_BOOKINGS')) {
+    return {
+      message: error.hint || 'Je hebt al 2 afspraken gepland. Na je volgende afspraak kun je opnieuw boeken.',
+      slotLost: false,
+    };
+  }
   if (error.message.includes(SLOT_UNAVAILABLE_CODE)) {
     return { message: SLOT_UNAVAILABLE_MESSAGE, slotLost: true };
   }
@@ -386,6 +400,7 @@ function BookingFlow() {
     setForm({
       clientNotes: pending.clientNotes,
       photoSocialConsent: pending.photoSocialConsent,
+      earlyPerformanceConsent: false,
     });
     setResumed(true);
   }, [resumeRequested, categoriesLoaded, bookableById]);
@@ -547,6 +562,7 @@ function BookingFlow() {
         p_inspiration_path: inspirationPath,
         p_photo_social_consent: form.photoSocialConsent,
         p_nail_design: nailDesign,
+        p_early_performance_consent: form.earlyPerformanceConsent,
       });
 
       if (rpcError) {
@@ -880,6 +896,27 @@ function BookingFlow() {
               <span>
                 Ik geef toestemming om foto's van het resultaat van mijn behandeling te delen op de
                 Instagram van Belise. (optioneel, je kunt dit altijd intrekken)
+              </span>
+            </label>
+
+            <label className="flex items-start gap-3 text-sm leading-relaxed text-primary/80">
+              <input
+                name="earlyPerformanceConsent"
+                type="checkbox"
+                required
+                checked={form.earlyPerformanceConsent}
+                onChange={(event) => updateField('earlyPerformanceConsent', event.target.checked)}
+                className={`mt-0.5 h-4 w-4 shrink-0 rounded border-taupe/60 accent-accent ${FOCUS_RING}`}
+              />
+              <span>
+                Ik vraag uitdrukkelijk dat mijn behandeling mag plaatsvinden binnen de
+                herroepingstermijn van 14 dagen. Ik weet dat ik tot de afspraak kosteloos kan
+                herroepen of annuleren, en dat ik mijn herroepingsrecht verlies zodra de behandeling
+                volledig is uitgevoerd. Ik ga akkoord met de{' '}
+                <Link href="/algemene-voorwaarden" target="_blank" className="underline underline-offset-4">
+                  algemene voorwaarden
+                </Link>
+                .
               </span>
             </label>
 

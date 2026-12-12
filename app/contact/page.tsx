@@ -77,7 +77,7 @@ export default function ContactPage() {
           eyebrow="Contact"
           title={
             <>
-              Zeg gerust <span className="italic text-accent">hallo</span>
+              Zeg gerust <span className="text-accent">hallo</span>
             </>
           }
         >

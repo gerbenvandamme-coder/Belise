@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Clock } from 'lucide-react';
 import DeleteAccountSection from '@/components/DeleteAccountSection';
+import CancelBookingPanel from '@/components/CancelBookingPanel';
 import { supabase } from '@/lib/supabase';
 import { getSignedReferenceUrl } from '@/lib/supabaseStorage';
 import { toDateKey } from '@/lib/schedule';
@@ -95,7 +96,15 @@ function ReferencePhoto({ path, label }: { path: string; label: string }) {
   );
 }
 
-function BookingCard({ booking }: { booking: BookingRow }) {
+function BookingCard({
+  booking,
+  canCancel,
+  onCancelled,
+}: {
+  booking: BookingRow;
+  canCancel: boolean;
+  onCancelled: (updated: BookingRow) => void;
+}) {
   const labels = readTreatmentLabels(booking.treatments);
 
   return (
@@ -147,18 +156,41 @@ function BookingCard({ booking }: { booking: BookingRow }) {
           Je gaf toestemming om foto's van het resultaat op Instagram te delen.
         </p>
       )}
+
+      {canCancel && (
+        <CancelBookingPanel
+          booking={booking}
+          bookingLabel={`${formatBookingDate(booking.booking_date)}, ${formatTime(booking.start_time)}${labels.length ? ` (${labels.join(', ')})` : ''}`}
+          onCancelled={onCancelled}
+        />
+      )}
     </li>
   );
 }
 
-function BookingSection({ title, bookings }: { title: string; bookings: BookingRow[] }) {
+function BookingSection({
+  title,
+  bookings,
+  canCancel = false,
+  onCancelled,
+}: {
+  title: string;
+  bookings: BookingRow[];
+  canCancel?: boolean;
+  onCancelled: (updated: BookingRow) => void;
+}) {
   if (bookings.length === 0) return null;
   return (
     <section className="mt-10">
       <h2 className="font-serif text-2xl font-normal text-primary">{title}</h2>
       <ul className="mt-4 space-y-4">
         {bookings.map((booking) => (
-          <BookingCard key={booking.id} booking={booking} />
+          <BookingCard
+            key={booking.id}
+            booking={booking}
+            canCancel={canCancel}
+            onCancelled={onCancelled}
+          />
         ))}
       </ul>
     </section>
@@ -211,6 +243,15 @@ export default function MyBookingsPage() {
     booking.booking_date >= todayKey &&
     (booking.status === 'pending' || booking.status === 'confirmed');
   const upcoming = bookings.filter(isUpcoming).reverse();
+  const replaceBooking = (updated: BookingRow) =>
+    setState((previous) =>
+      previous.status === 'ready'
+        ? {
+            status: 'ready',
+            bookings: previous.bookings.map((item) => (item.id === updated.id ? updated : item)),
+          }
+        : previous,
+    );
   const past = bookings.filter((booking) => !isUpcoming(booking));
 
   return (
@@ -253,9 +294,20 @@ export default function MyBookingsPage() {
 
       {state.status === 'ready' && (
         <>
-          <BookingSection title="Aankomend" bookings={upcoming} />
-          <BookingSection title="Eerdere afspraken" bookings={past} />
+          <BookingSection title="Aankomend" bookings={upcoming} canCancel onCancelled={replaceBooking} />
+          <BookingSection title="Eerdere afspraken" bookings={past} onCancelled={replaceBooking} />
           <DeleteAccountSection bookings={bookings} />
+          <p className="mt-12 text-xs text-primary/60">
+            Lees de{' '}
+            <Link href="/algemene-voorwaarden" className="underline underline-offset-4">
+              algemene voorwaarden
+            </Link>{' '}
+            (met het herroepingsrecht en het modelformulier) en de{' '}
+            <Link href="/privacy" className="underline underline-offset-4">
+              privacyverklaring
+            </Link>
+            .
+          </p>
         </>
       )}
     </main>

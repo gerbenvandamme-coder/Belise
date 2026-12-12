@@ -155,7 +155,7 @@ export default async function HomePage() {
                 ['Opwijk', 'Nanovestraat 71 A'],
               ].map(([title, detail]) => (
                 <li key={title} className="px-3">
-                  <span className="block font-serif text-base italic text-primary">{title}</span>
+                  <span className="block font-serif text-base text-primary">{title}</span>
                   <span className="mt-1 block text-[10px] uppercase tracking-[0.16em] text-primary/50">
                     {detail}
                   </span>

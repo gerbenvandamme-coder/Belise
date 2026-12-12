@@ -24,6 +24,8 @@ export type ProfileRow = {
   internal_notes: string | null;
   /** Aantal keer niet komen opdagen zonder verwittigen. */
   no_show_count: number;
+  /** Manuele blokkade voor online boeken (enkel de salon zet dit aan of uit). */
+  online_booking_blocked: boolean;
   /** Toestemming om foto's van het resultaat te delen (portfolio, Instagram). */
   photo_consent: boolean;
   photo_consent_at: string | null;
@@ -33,7 +35,7 @@ export type ProfileRow = {
 /** Wat de klant-UI ziet: geen interne salonvelden. */
 export type ClientOwnProfileRow = Omit<
   ProfileRow,
-  'hair_color_formula' | 'nail_preferences' | 'internal_notes' | 'no_show_count' | 'photo_consent' | 'photo_consent_at'
+  'hair_color_formula' | 'nail_preferences' | 'internal_notes' | 'no_show_count' | 'photo_consent' | 'photo_consent_at' | 'online_booking_blocked'
 >;
 
 export type AdminProfileRow = ProfileRow;
@@ -53,6 +55,10 @@ export type BookingRow = {
   client_notes: string | null;
   /** Ontwerp uit /designer, gevalideerd in de database. */
   nail_design: Json | null;
+  /** Wanneer de klant vroeg om uitvoering binnen de herroepingstermijn. */
+  early_performance_consent_at: string | null;
+  cancelled_at: string | null;
+  cancelled_by: 'client' | 'salon' | null;
   created_at: string;
 };
 
@@ -203,7 +209,12 @@ export type Database = {
           p_inspiration_path: string | null;
           p_photo_social_consent: boolean;
           p_nail_design?: Json | null;
+          p_early_performance_consent?: boolean;
         };
+        Returns: BookingRow;
+      };
+      client_cancel_booking: {
+        Args: { p_booking_id: string };
         Returns: BookingRow;
       };
       is_admin: {

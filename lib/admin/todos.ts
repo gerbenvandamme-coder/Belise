@@ -51,14 +51,14 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
       },
       {
         id: 'migraties',
-        title: 'Databasestructuur installeren (9 migraties)',
+        title: 'Databasestructuur installeren (10 migraties)',
         owner: 'ontwikkelaar',
         priority: 1,
         why: 'Maakt de tabellen, beveiligingsregels en opslagmappen aan.',
         steps: [
           'Supabase → SQL Editor, de bestanden uit supabase/migrations/ in deze volgorde uitvoeren:',
           '1 init_belise · 2 whitelist_availability · 3 whitelist_create_booking · 4 admin_services_site_settings',
-          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site',
+          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten',
           'Alles is herhaalbaar: opnieuw uitvoeren kan geen kwaad.',
         ],
         where: 'Supabase → SQL Editor',
@@ -105,6 +105,19 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
           'Supabase → Authentication → Emails → Templates: Nederlandse teksten uit supabase/templates/ plakken.',
         ],
         where: 'resend.com + Supabase → Authentication → Emails',
+      },
+      {
+        id: 'edge-herroeping',
+        title: 'Bevestigingsmail bij herroepen (Edge Function)',
+        owner: 'ontwikkelaar',
+        priority: 1,
+        why: 'De wet vraagt dat een klant die via de knop herroept meteen een bevestiging op een duurzame drager krijgt (art. VI.61/2 WER). De salon krijgt dezelfde melding.',
+        steps: [
+          'Supabase → Edge Functions → Secrets: RESEND_API_KEY, MAIL_FROM ("Belise <no-reply@belise.be>") en SALON_NOTIFY_EMAIL.',
+          'Functie notify-cancellation uitrollen (code in supabase/functions/notify-cancellation).',
+          'Testen: als testklant een afspraak herroepen en nakijken dat beide mails aankomen.',
+        ],
+        where: 'Supabase → Edge Functions',
       },
       {
         id: 'auth-urls-netlify',

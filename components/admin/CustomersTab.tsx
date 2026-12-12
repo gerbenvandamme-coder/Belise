@@ -123,6 +123,11 @@ export default function CustomersTab() {
                     {profile.no_show_count}× no-show
                   </span>
                 )}
+                {profile.online_booking_blocked && (
+                  <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-800">
+                    geblokkeerd
+                  </span>
+                )}
               </span>
               <span className="truncate text-xs text-primary/60">
                 {profile.phone ?? profile.email}
@@ -145,6 +150,7 @@ type CustomerDossierProps = {
 function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossierProps) {
   const [noShows, setNoShows] = useState(profile.no_show_count ?? 0);
   const [photoConsent, setPhotoConsent] = useState(profile.photo_consent === true);
+  const [blocked, setBlocked] = useState(profile.online_booking_blocked === true);
   const [flagStatus, setFlagStatus] = useState<string | null>(null);
   const [confirmErase, setConfirmErase] = useState(false);
   const [eraseText, setEraseText] = useState('');
@@ -203,7 +209,11 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
     onSaved();
   }
 
-  async function saveFlags(patch: { no_show_count?: number; photo_consent?: boolean }) {
+  async function saveFlags(patch: {
+    no_show_count?: number;
+    photo_consent?: boolean;
+    online_booking_blocked?: boolean;
+  }) {
     setFlagStatus(null);
     const update = {
       ...patch,
@@ -219,7 +229,9 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
     setFlagStatus(
       patch.photo_consent === false
         ? 'Toestemming ingetrokken. Gekoppelde portfoliofoto\'s zijn offline gehaald.'
-        : 'Opgeslagen.',
+        : patch.online_booking_blocked === true
+          ? 'Geblokkeerd: deze klant kan niet meer online boeken. Bestaande afspraken blijven staan.'
+          : 'Opgeslagen.',
     );
     onSaved();
     return true;
@@ -237,6 +249,12 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
     const next = !photoConsent;
     setPhotoConsent(next);
     if (!(await saveFlags({ photo_consent: next }))) setPhotoConsent(!next);
+  }
+
+  async function toggleBlocked() {
+    const next = !blocked;
+    setBlocked(next);
+    if (!(await saveFlags({ online_booking_blocked: next }))) setBlocked(!next);
   }
 
   /** Wist alles van deze klant: foto's in de opslag, afspraken, portfolio-koppelingen en het account. */
@@ -301,7 +319,7 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
 
       <section aria-labelledby="flags-heading" className={`${CARD_CLASS} space-y-5`}>
         <h2 id="flags-heading" className={SECTION_LABEL}>
-          No-shows & fototoestemming
+          No-shows, blokkade & fototoestemming
         </h2>
 
         <div className="flex items-center justify-between gap-3">
@@ -336,6 +354,31 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
               +
             </button>
           </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-taupe/30 pt-5">
+          <div>
+            <p className="font-medium text-primary">Online boeken blokkeren</p>
+            <p className="text-xs text-primary/60">
+              Jij beslist. Geblokkeerde klanten kunnen enkel nog via een bericht een afspraak vragen.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={blocked}
+            aria-label="Online boeken blokkeren"
+            onClick={() => void toggleBlocked()}
+            className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${FOCUS_RING} ${
+              blocked ? 'bg-red-700' : 'bg-taupe/60'
+            }`}
+          >
+            <span
+              className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${
+                blocked ? 'translate-x-6' : ''
+              }`}
+            />
+          </button>
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-taupe/30 pt-5">

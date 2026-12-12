@@ -55,7 +55,7 @@ export default async function OverPage() {
               eyebrow="Over Belise"
               title={
                 <>
-                  Tijd nemen voor <span className="italic text-accent">jou</span>
+                  Tijd nemen voor <span className="text-accent">jou</span>
                 </>
               }
             >
@@ -144,7 +144,7 @@ export default async function OverPage() {
             De salon
           </p>
           <h2 className="mt-4 font-serif text-3xl leading-[1.05] tracking-[-0.02em] text-stone-900 sm:text-4xl">
-            Een kijkje <span className="italic text-primary/80">binnen</span>
+            Een kijkje <span className="text-primary/80">binnen</span>
           </h2>
         </div>
 

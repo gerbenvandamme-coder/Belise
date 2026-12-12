@@ -70,7 +70,7 @@ export default function HomeCrossroads({
           id="crossroads-heading"
           className="mt-4 font-serif text-4xl leading-[1.05] tracking-[-0.02em] text-stone-900 sm:text-5xl lg:text-6xl"
         >
-          Waar wil je <span className="italic text-primary/80">naartoe?</span>
+          Waar wil je <span className="text-primary/80">naartoe?</span>
         </h2>
       </div>
 
@@ -88,7 +88,7 @@ export default function HomeCrossroads({
           <Head n="01" label="Boeken" dark />
           <div className="relative mt-10">
             <h3 className="font-serif text-4xl leading-none sm:text-5xl">
-              Afspraak <span className="italic text-[#F6DDE2]">maken</span>
+              Afspraak <span className="text-[#F6DDE2]">maken</span>
             </h3>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-canvas/80">
               Kies je behandeling en een moment dat past. Je ziet meteen wanneer er plaats is.
@@ -154,7 +154,7 @@ export default function HomeCrossroads({
           <div className="mt-6 grid items-end gap-5 sm:grid-cols-[1fr_1.15fr]">
             <div>
               <h3 className="font-serif text-3xl leading-tight text-stone-900">
-                Twijfel je over <span className="italic text-accent-dark">vorm of kleur?</span>
+                Twijfel je over <span className="text-accent-dark">vorm of kleur?</span>
               </h3>
               <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-primary/65">
                 Test je ideale set live op een echte hand, voor je naar de salon komt.

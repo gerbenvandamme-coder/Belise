@@ -8,7 +8,7 @@ export default function FaqSection() {
         Goed om te weten
       </p>
       <h2 id="faq-titel" className="mt-3 text-center font-serif text-3xl text-stone-900 sm:text-4xl">
-        Veelgestelde <span className="italic text-accent">vragen</span>
+        Veelgestelde <span className="text-accent">vragen</span>
       </h2>
       <div className="mt-10 divide-y divide-taupe/30 rounded-[1.75rem] bg-card px-6 ring-1 ring-taupe/25">
         {FAQ.map((item) => (

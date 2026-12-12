@@ -47,7 +47,7 @@ export default async function PortfolioPage() {
           eyebrow="Portfolio"
           title={
             <>
-              Werk met <span className="italic text-accent">aandacht</span> voor detail
+              Werk met <span className="text-accent">aandacht</span> voor detail
             </>
           }
         >
