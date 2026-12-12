@@ -93,11 +93,15 @@ export default function PrivacyPage() {
           <li>
             <strong className="font-medium text-primary">Supabase</strong>: database, login en
             beveiligde foto-opslag. De gegevens staan op servers in de Europese Unie (Frankfurt).
-            Supabase verstuurt ook de e-mails met je inloglink.
           </li>
           <li>
-            <strong className="font-medium text-primary">Vercel</strong>: hosting van de
-            website. Vercel ziet je IP-adres en de pagina&apos;s die je
+            <strong className="font-medium text-primary">Resend</strong>: verstuurt de e-mails met
+            je inloglink. Resend krijgt daarvoor enkel je e-mailadres en de inhoud van die mail, niet
+            je afspraak- of gezondheidsgegevens.
+          </li>
+          <li>
+            <strong className="font-medium text-primary">Netlify</strong>: hosting van de
+            website. Netlify ziet je IP-adres en de pagina&apos;s die je
             opvraagt, maar niet je account-, afspraak- of gezondheidsgegevens: die gaan rechtstreeks
             van je browser naar Supabase.
           </li>
@@ -109,7 +113,7 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Met Supabase en de hostingpartij geldt een verwerkersovereenkomst (art. 28 AVG). Als gegevens buiten de
+          Met Supabase, Resend en Netlify geldt een verwerkersovereenkomst (art. 28 AVG). Als gegevens buiten de
           Europese Economische Ruimte kunnen worden geraadpleegd, bijvoorbeeld voor technische
           ondersteuning door een Amerikaans moederbedrijf, gebeurt dat op basis van het EU-VS Data
           Privacy Framework of de standaardcontractbepalingen van de Europese Commissie (art. 45-46

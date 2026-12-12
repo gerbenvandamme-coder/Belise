@@ -1,7 +1,10 @@
 import { SALON } from '@/lib/salon';
 
-/** Publieke basis-URL. Bij een eigen domein: NEXT_PUBLIC_SITE_URL instellen in Vercel. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://belise.vercel.app').replace(/\/$/, '');
+/**
+ * Publieke basis-URL. Wordt in next.config.mjs bepaald: NEXT_PUBLIC_SITE_URL, anders de URL die
+ * Netlify automatisch meegeeft. Bij een eigen domein: NEXT_PUBLIC_SITE_URL instellen in Netlify.
+ */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://belise.netlify.app').replace(/\/$/, '');
 
 /** Laatste inhoudelijke update van de site (ISO). Aanpassen bij grote tekstwijzigingen. */
 export const CONTENT_UPDATED = '2026-11-15';

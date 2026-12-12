@@ -1,13 +1,15 @@
+# Netlify-configuratie voor Belise (Next.js).
+# Netlify herkent Next.js zelf en installeert automatisch de nieuwste Next.js-runtime;
+# daarom staat de plug-in hier bewust niet meer vastgepind.
+# Beveiligingsheaders staan op één plek: next.config.mjs.
+
 [build]
   command = "npm run build"
   publish = ".next"
 
-[[plugins]]
-  package = "@netlify/plugin-nextjs"
+[build.environment]
+  NODE_VERSION = "22"
 
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Frame-Options = "DENY"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
+# Dagelijkse prik naar Supabase, zodat een gratis project niet gepauzeerd wordt.
+[functions."supabase-keepalive"]
+  schedule = "@daily"
