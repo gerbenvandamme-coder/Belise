@@ -54,8 +54,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-medium text-primary">Afspraken</strong>: gekozen
-            behandelingen, datum en uur, prijs, je opmerkingen en eventueel je nagelontwerp uit de
-            designer (art. 6.1.b AVG).
+            behandelingen, datum en uur, prijs en je opmerkingen (art. 6.1.b
+            AVG).
           </li>
           <li>
             <strong className="font-medium text-primary">Allergieën</strong>: enkel als je ze zelf
@@ -96,8 +96,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-medium text-primary">Resend</strong>: verstuurt de e-mails met
-            je inloglink. Resend krijgt daarvoor enkel je e-mailadres en de inhoud van die mail, niet
-            je afspraak- of gezondheidsgegevens.
+            je inloglink en over je afspraak (aanvraag, bevestiging, annulering). Resend verwerkt
+            daarvoor je naam, je e-mailadres en de gegevens van je afspraak (behandeling, datum, uur en
+            prijs). Je allergieën, opmerkingen en foto&apos;s staan nooit in die mails.
           </li>
           <li>
             <strong className="font-medium text-primary">Netlify</strong>: hosting van de
@@ -164,8 +165,8 @@ export default function PrivacyPage() {
       <LegalSection title="6. Cookies en lokale opslag">
         <p>
           We gebruiken geen advertentie- of analysecookies. Je browser bewaart enkel wat nodig is om
-          de site te laten werken: je login-sessie en, tijdelijk, je gekozen afspraak of
-          nagelontwerp terwijl je inlogt. Daarvoor is geen toestemming nodig.
+          de site te laten werken: je login-sessie en, tijdelijk, je gekozen afspraak
+          terwijl je inlogt. Daarvoor is geen toestemming nodig.
         </p>
       </LegalSection>
 

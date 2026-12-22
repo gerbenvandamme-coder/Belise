@@ -60,7 +60,7 @@ export const GROUP_INFO: Record<string, InfoBlock> = {
     ],
   },
   Massage: {
-    description: 'Even helemaal tot rust komen. Het aanbod wordt binnenkort aangevuld.',
+    description: 'Even helemaal tot rust komen.',
   },
 };
 

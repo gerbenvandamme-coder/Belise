@@ -41,6 +41,7 @@ export default function AgendaTab() {
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
   const [data, setData] = useState<AgendaData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -111,15 +112,32 @@ export default function AgendaTab() {
 
   async function setStatus(bookingId: string, status: BookingStatus) {
     setBusyId(bookingId);
+    setNotice(null);
+    // Wie annuleerde, bepaalt welke mail de klant krijgt.
+    const cancelledBySalon = status === 'cancelled';
     const { error: updateError } = await supabase
       .from('bookings')
-      .update({ status })
+      .update({
+        status,
+        cancelled_by: cancelledBySalon ? 'salon' : null,
+        cancelled_at: cancelledBySalon ? new Date().toISOString() : null,
+      })
       .eq('id', bookingId);
     setBusyId(null);
 
     if (updateError) {
       setError('Status opslaan mislukt. Probeer opnieuw.');
       return;
+    }
+    if (status === 'confirmed' || status === 'cancelled') {
+      const { data: mail, error: mailError } = await supabase.functions.invoke('notify-booking', {
+        body: { booking_id: bookingId, kind: status === 'confirmed' ? 'confirmed' : 'salon_cancelled' },
+      });
+      if (mailError) {
+        setNotice('Status opgeslagen, maar de mail naar de klant is niet verstuurd. Laat het de klant zelf even weten.');
+      } else if (!mail?.skipped) {
+        setNotice(status === 'confirmed' ? 'Bevestigd. De klant kreeg een mail.' : 'Geannuleerd. De klant kreeg een mail.');
+      }
     }
     setReloadToken((token) => token + 1);
   }
@@ -154,6 +172,11 @@ export default function AgendaTab() {
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-sm text-primary/80">
+          {notice}
         </p>
       )}
       {data === null && !error && <p className="text-sm text-primary/70">Agenda laden…</p>}
@@ -287,7 +310,7 @@ function BookingCard({ booking, profile, busy, onStatus }: BookingCardProps) {
             <button
               key={action.status}
               type="button"
-              disabled={busy}
+              disabled={busy || current}
               aria-pressed={current}
               onClick={() => onStatus(booking.id, action.status)}
               className={`min-h-12 rounded-2xl px-3 text-sm font-medium transition-colors motion-reduce:transition-none disabled:opacity-50 ${

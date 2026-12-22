@@ -16,10 +16,11 @@ const TYPE = 'WebPage';
 export const metadata: Metadata = pageMetadata(PATH, TITLE, DESCRIPTION);
 
 const legal = SALON.legal;
-// De annuleringstermijn is nog niet beslist; daarom blijft de pagina een concept.
-const CANCELLATION_TERM = '[IN TE VULLEN: aantal uur, bv. 24 uur]';
-const isDraft =
-  Object.values(legal).some((value) => value.startsWith('[')) || CANCELLATION_TERM.startsWith('[');
+// Beslist op 22/12/2026. Beide termijnen zijn een verzoek, geen voorwaarde: annuleren blijft altijd gratis.
+// Wijzig je ze, pas dan ook supabase/functions/notify-booking/index.ts aan.
+const CANCELLATION_TERM = '24 uur';
+const COMPLAINT_TERM = '7 dagen';
+const isDraft = Object.values(legal).some((value) => value.startsWith('['));
 
 export default function TermsPage() {
   return (
@@ -63,7 +64,8 @@ export default function TermsPage() {
       <LegalSection title="4. Je afspraak">
         <ul>
           <li>
-            Een online boeking is een aanvraag. Je afspraak staat vast zodra Belise ze bevestigt.
+            Een online boeking is een aanvraag. Je afspraak staat vast zodra Belise ze
+            bevestigt; je krijgt daarvan een e-mail.
           </li>
           <li>
             De prijzen op de site zijn in euro. Belise is vrijgesteld van btw (bijzondere
@@ -95,7 +97,7 @@ export default function TermsPage() {
         <p>
           Annuleren of verplaatsen is altijd kosteloos. Dat kan via <strong>Mijn afspraken</strong>{' '}
           in je account, of met een bericht via WhatsApp, Instagram of telefoon. Doe het wel zo
-          vroeg mogelijk en als het kan minstens <Fill>{CANCELLATION_TERM}</Fill> vooraf, zodat
+          vroeg mogelijk en als het kan minstens {CANCELLATION_TERM} vooraf, zodat
           iemand anders je plekje kan krijgen.
         </p>
         <p>
@@ -117,7 +119,7 @@ export default function TermsPage() {
       <LegalSection title="6. Herroepingsrecht">
         <p>
           Boek je online, dan sluit je een overeenkomst op afstand. Je hebt dan het recht om binnen
-          14 kalenderdagen na het boeken zonder opgave van redenen af te zien van je afspraak
+          14 kalenderdagen na de bevestiging van je afspraak zonder opgave van redenen af te zien van je afspraak
           (herroepingsrecht, art. VI.47 Wetboek van economisch recht).
         </p>
         <p>
@@ -155,7 +157,7 @@ export default function TermsPage() {
               Ik deel u hierbij mede dat ik onze overeenkomst betreffende de levering van de
               volgende dienst herroep:
             </li>
-            <li>Geboekt op:</li>
+            <li>Besteld op:</li>
             <li>Datum en uur van de afspraak:</li>
             <li>Naam consument:</li>
             <li>Adres consument:</li>
@@ -183,9 +185,9 @@ export default function TermsPage() {
 
       <LegalSection title="8. Klachten en garantie">
         <p>
-          Ben je niet tevreden, laat het ons dan zo snel mogelijk weten en uiterlijk binnen{' '}
-          <Fill>[IN TE VULLEN: aantal dagen, bv. 7]</Fill> dagen na je behandeling. Belise kijkt
-          dan graag hoe het kan worden rechtgezet. Schade door eigen gebruik (bijvoorbeeld werken
+          Ben je niet tevreden, laat het ons dan zo snel mogelijk weten, liefst binnen{' '}
+          {COMPLAINT_TERM} na je behandeling. Belise kijkt dan graag hoe het kan worden rechtgezet.
+          Die termijn is een vraag en beperkt je wettelijke rechten niet. Schade door eigen gebruik (bijvoorbeeld werken
           zonder handschoenen, nagels gebruiken als gereedschap) valt niet onder de garantie.
         </p>
         <p>

@@ -217,6 +217,14 @@ export type Database = {
         Args: { p_booking_id: string };
         Returns: BookingRow;
       };
+      claim_booking_mail: {
+        Args: { p_booking_id: string; p_kind: string };
+        Returns: boolean;
+      };
+      mark_booking_mail_sent: {
+        Args: { p_booking_id: string; p_kind: string };
+        Returns: undefined;
+      };
       is_admin: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

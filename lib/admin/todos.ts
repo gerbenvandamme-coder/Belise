@@ -51,14 +51,14 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
       },
       {
         id: 'migraties',
-        title: 'Databasestructuur installeren (10 migraties)',
+        title: 'Databasestructuur installeren (11 migraties)',
         owner: 'ontwikkelaar',
         priority: 1,
         why: 'Maakt de tabellen, beveiligingsregels en opslagmappen aan.',
         steps: [
           'Supabase → SQL Editor, de bestanden uit supabase/migrations/ in deze volgorde uitvoeren:',
           '1 init_belise · 2 whitelist_availability · 3 whitelist_create_booking · 4 admin_services_site_settings',
-          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten',
+          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails',
           'Alles is herhaalbaar: opnieuw uitvoeren kan geen kwaad.',
         ],
         where: 'Supabase → SQL Editor',
@@ -108,14 +108,14 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
       },
       {
         id: 'edge-herroeping',
-        title: 'Bevestigingsmail bij herroepen (Edge Function)',
+        title: 'Automatische mails uitrollen (2 Edge Functions)',
         owner: 'ontwikkelaar',
         priority: 1,
-        why: 'De wet vraagt dat een klant die via de knop herroept meteen een bevestiging op een duurzame drager krijgt (art. VI.61/2 WER). De salon krijgt dezelfde melding.',
+        why: 'Klanten krijgen een mail bij boeken, bevestigen en annuleren; de salon krijgt een melding bij een aanvraag of herroeping. De bevestiging op een duurzame drager is verplicht (art. VI.46 en VI.61/2 WER).',
         steps: [
-          'Supabase → Edge Functions → Secrets: RESEND_API_KEY, MAIL_FROM ("Belise <no-reply@belise.be>") en SALON_NOTIFY_EMAIL.',
-          'Functie notify-cancellation uitrollen (code in supabase/functions/notify-cancellation).',
-          'Testen: als testklant een afspraak herroepen en nakijken dat beide mails aankomen.',
+          'Supabase → Edge Functions → Secrets: RESEND_API_KEY, MAIL_FROM ("Belise <no-reply@belise.be>") SALON_NOTIFY_EMAIL en SITE_URL (https://www.belise.be).',
+          'Functies notify-booking en notify-cancellation uitrollen (code in supabase/functions/).',
+          'Testen: als testklant boeken, als beheerder bevestigen, als testklant herroepen; telkens de mails nakijken.',
         ],
         where: 'Supabase → Edge Functions',
       },
@@ -201,7 +201,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
           'Ontharing: welke wax gebruik je, hoe lang blijft het glad, nazorg?',
           'Snit & kleuring / mèches / balayage: verschil tussen mèches en balayage, wat is "deels"?',
           'Brushing: wat bepaalt kort/midden/lang?',
-          'Massage: welke massages ga je aanbieden, met prijs en duur?',
+          'Massages: naam, prijs en duur toevoegen in tab Tarieven & site; de categorie verschijnt dan vanzelf.',
         ],
         where: 'Pagina Behandelingen',
       },
@@ -242,8 +242,6 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         why: 'De agenda plant op basis van de duur; een te korte duur geeft overboekingen.',
         steps: [
           'Tab "Tarieven & site": elke behandeling nalopen op prijs en duur.',
-          'Brushing kort/midden/lang: prijslijst zegt 35-30-40, site toont 30-35-40. Wat klopt?',
-          'Decemberactie: tellen per behandeling (zo gebouwd) of per bezoek?',
         ],
         where: 'Tab Tarieven & site',
       },
@@ -281,15 +279,15 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
     items: [
       {
         id: 'google-profiel',
-        title: 'Google-bedrijfsprofiel aanmaken',
+        title: 'Google-bedrijfsprofiel aan de site koppelen',
         owner: 'eigenares',
         priority: 1,
         why: 'Bepaalt of je verschijnt bij "nagelsalon Opwijk" in Google Maps en in AI-antwoorden.',
         steps: [
-          'business.google.com → zaak toevoegen: "Belise Beauty", categorie Nagelsalon (+ Schoonheidssalon, Kapper).',
-          'Adres exact zoals op de site: Nanovestraat 71, 1745 Opwijk.',
+          'Het profiel bestaat al. Categorie nakijken: Nagelsalon (+ Schoonheidssalon, Kapper).',
+          'Adres exact zoals op de site: Nanovestraat 71 A, 1745 Opwijk.',
           'Website-link en boekingslink (/booking) invullen, foto’s toevoegen.',
-          'Na verificatie de link doorgeven aan de ontwikkelaar (komt in de gestructureerde gegevens).',
+          'De link van het profiel doorgeven aan de ontwikkelaar (komt in de gestructureerde gegevens).',
         ],
         where: 'business.google.com',
       },
@@ -328,34 +326,8 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
   {
     id: 'juridisch',
     title: 'Juridisch en privacy',
-    intro: 'De voorwaarden en privacyverklaring staan als concept online. Deze punten moeten nog ingevuld of nagekeken worden.',
+    intro: 'De voorwaarden en privacyverklaring zijn volledig ingevuld. Dit staat nog open.',
     items: [
-      {
-        id: 'annulering',
-        title: 'Annuleringsbeleid vastleggen',
-        owner: 'samen',
-        priority: 1,
-        why: 'Staat nu als placeholder. Moet ook kloppen met het herroepingsrecht bij online boeken (art. VI.47 e.v. WER).',
-        steps: [
-          'Tot hoeveel uur vooraf kosteloos annuleren?',
-          'Wat bij te laat annuleren of niet komen (no-show)?',
-          'Wil je ooit een voorschot vragen?',
-          'Ontwikkelaar laat de tekst juridisch nakijken.',
-        ],
-        where: 'Algemene voorwaarden',
-      },
-      {
-        id: 'bewaartermijnen',
-        title: 'Bewaartermijnen kiezen',
-        owner: 'eigenares',
-        priority: 2,
-        why: 'De privacywet vraagt dat je zegt hoe lang je gegevens bijhoudt.',
-        steps: [
-          'Afspraken en salonnotities: bv. 3 jaar na de laatste afspraak?',
-          'Foto’s bij een boeking: bv. 12 maanden na de afspraak?',
-        ],
-        where: 'Privacyverklaring',
-      },
       {
         id: 'verwerker',
         title: 'Afspraken met de ontwikkelaar (verwerkersovereenkomst)',
@@ -367,14 +339,6 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
           'Later: aparte rol "support" met enkel toegang tot website-inhoud, en tijdelijke toegang tot klantgegevens die de eigenares zelf aan- en uitzet.',
         ],
       },
-      {
-        id: 'december',
-        title: 'Formule decemberactie laten nakijken',
-        owner: 'ontwikkelaar',
-        priority: 3,
-        why: 'Een trekking met aankoopplicht is in België verboden (loterijwet). De teller zonder trekking is gebouwd; de communicatie moet daar ook bij passen.',
-        steps: ['Actievoorwaarden opstellen en juridisch laten nakijken voor ze online gaan.'],
-      },
     ],
   },
   {
@@ -382,14 +346,6 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
     title: 'Later uitbreiden',
     intro: 'Bewust uitgesteld. Pas aan beginnen als de basis goed loopt.',
     items: [
-      {
-        id: 'mails',
-        title: 'Automatische e-mails bij boeken en bevestigen',
-        owner: 'ontwikkelaar',
-        priority: 3,
-        why: 'Nu ziet de klant de status enkel in zijn account.',
-        steps: ['Afzenderadres van de zaak nodig (eigen domein).', 'Kiezen welke mails: ontvangen, bevestigd, herinnering, geannuleerd.'],
-      },
       {
         id: 'inwerktijd',
         title: 'Slimme planning met inwerktijd (fase 5)',

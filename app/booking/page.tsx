@@ -338,6 +338,7 @@ function BookingFlow() {
   }, []);
   const [error, setError] = useState<string | null>(null);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const [mailSent, setMailSent] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -573,6 +574,12 @@ function BookingFlow() {
         return;
       }
 
+      // Ontvangstmail + melding naar de salon. Lukt dat niet, dan blijft de aanvraag gewoon staan.
+      const { error: mailError } = await supabase.functions.invoke('notify-booking', {
+        body: { booking_id: bookingId, kind: 'requested' },
+      });
+      setMailSent(!mailError);
+
       clearPendingBooking();
       clearNailDesign();
       setConfirmationEmail(user.email ?? 'je account');
@@ -593,8 +600,9 @@ function BookingFlow() {
           Afspraak aangevraagd
         </h1>
         <p className="mt-6 max-w-md text-base leading-relaxed text-primary/70">
-          We hebben je aanvraag ontvangen voor {confirmationEmail}. Je afspraak staat op "in
-          afwachting". Je vindt hem terug onder Mijn afspraken in je account.
+          We hebben je aanvraag ontvangen{mailSent ? ` en een mail gestuurd naar ${confirmationEmail}` : ''}.
+          Zodra Belise je afspraak bevestigt, krijg je daarvan een e-mail. Je volgt alles onder Mijn
+          afspraken in je account.
         </p>
         <Link
           href="/"

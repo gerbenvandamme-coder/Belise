@@ -137,6 +137,8 @@ export default async function OverPage() {
         </ul>
       </section>
 
+      {/* Verschijnt vanzelf zodra er salonfoto's staan in /admin → Website. */}
+      {site.salonPhotos.length > 0 && (
       <section className="mx-auto max-w-6xl px-6 pb-20 lg:px-8 lg:pb-28">
         <div className="reveal max-w-2xl">
           <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.1em] text-accent-dark">
@@ -148,7 +150,6 @@ export default async function OverPage() {
           </h2>
         </div>
 
-        {site.salonPhotos.length > 0 ? (
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {site.salonPhotos.map((src, index) => (
               <li
@@ -166,25 +167,8 @@ export default async function OverPage() {
               </li>
             ))}
           </ul>
-        ) : (
-          <div className="mt-8 flex max-w-xl flex-col items-start rounded-[1.75rem] border border-dashed border-taupe/60 bg-card/60 px-8 py-12">
-            <span aria-hidden="true" className="h-2 w-2 rotate-45 border border-taupe" />
-            <p className="mt-5 font-serif text-2xl text-stone-900">Binnenkort te zien</p>
-            <p className="mt-2 text-[14px] leading-relaxed text-primary/65">
-              Foto&apos;s van de salon volgen. Wil je nu al een indruk? Kijk op Instagram naar{' '}
-              <a
-                href={SALON.instagram.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-accent-dark underline-offset-4 hover:underline"
-              >
-                @{SALON.instagram.handle}
-              </a>
-              .
-            </p>
-          </div>
-        )}
       </section>
+      )}
     </main>
   );
 }
