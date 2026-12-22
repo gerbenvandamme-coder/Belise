@@ -286,8 +286,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         steps: [
           'Het profiel bestaat al. Categorie nakijken: Nagelsalon (+ Schoonheidssalon, Kapper).',
           'Adres exact zoals op de site: Nanovestraat 71 A, 1745 Opwijk.',
-          'Website-link en boekingslink (/booking) invullen, foto’s toevoegen.',
-          'De link van het profiel doorgeven aan de ontwikkelaar (komt in de gestructureerde gegevens).',
+          'De website en openingsuren ontbreken nog op het profiel: website-link en boekingslink (/booking) invullen, foto’s toevoegen.',
         ],
         where: 'business.google.com',
       },

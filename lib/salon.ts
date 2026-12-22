@@ -22,6 +22,8 @@ export const SALON = {
     handle: '_belise._',
     url: 'https://www.instagram.com/_belise._/',
   },
+  /** Google-bedrijfsprofiel (vaste link op basis van het profielnummer). */
+  googleProfileUrl: 'https://www.google.com/maps?cid=3728097015547541151',
   parking:
     'Je parkeert vlak bij de salon: aan de overkant van de straat langs de zijkant, in de Oude Pastoriedreef of langs de weg in de Millenniumstraat.',
   /** Betaalmiddelen ter plaatse. */

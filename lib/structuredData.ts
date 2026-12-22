@@ -15,10 +15,6 @@ import {
   absoluteUrl,
 } from '@/lib/site';
 
-const MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  `${SALON.address.street}, ${SALON.address.postalCity}, België`,
-)}`;
-
 const [postalCode, ...cityParts] = SALON.address.postalCity.split(' ');
 
 export const POSTAL_ADDRESS = {
@@ -42,14 +38,14 @@ export function businessSchema() {
     logo: absoluteUrl('/brand/belise-logo-full.png'),
     image: [absoluteUrl('/assets/Front/Clean%20front%20picture.jpg'), absoluteUrl('/assets/treatments/Nails.jpg')],
     address: POSTAL_ADDRESS,
-    hasMap: MAPS_URL,
+    hasMap: SALON.googleProfileUrl,
     areaServed: ['Opwijk', 'Merchtem', 'Asse', 'Aalst', 'Dendermonde', 'Londerzeel', 'Vlaams-Brabant'].map(
       (name) => ({ '@type': 'Place', name }),
     ),
     priceRange: '€€',
     currenciesAccepted: 'EUR',
     knowsLanguage: ['nl'],
-    sameAs: [SALON.instagram.url],
+    sameAs: [SALON.instagram.url, SALON.googleProfileUrl],
     potentialAction: {
       '@type': 'ReserveAction',
       target: { '@type': 'EntryPoint', urlTemplate: absoluteUrl('/booking'), inLanguage: 'nl-BE' },
