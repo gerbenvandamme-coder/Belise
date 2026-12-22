@@ -113,7 +113,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         priority: 1,
         why: 'Klanten krijgen een mail bij boeken, bevestigen en annuleren; de salon krijgt een melding bij een aanvraag of herroeping. De bevestiging op een duurzame drager is verplicht (art. VI.46 en VI.61/2 WER).',
         steps: [
-          'Supabase → Edge Functions → Secrets: RESEND_API_KEY, MAIL_FROM ("Belise <no-reply@belise.be>") SALON_NOTIFY_EMAIL en SITE_URL (https://www.belise.be).',
+          'Supabase → Edge Functions → Secrets: RESEND_API_KEY, MAIL_FROM ("Belise <no-reply@belise.be>"), SALON_NOTIFY_EMAIL en SITE_URL (https://www.belise.be).',
           'Functies notify-booking en notify-cancellation uitrollen (code in supabase/functions/).',
           'Testen: als testklant boeken, als beheerder bevestigen, als testklant herroepen; telkens de mails nakijken.',
         ],
