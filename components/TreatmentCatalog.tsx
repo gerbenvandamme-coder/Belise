@@ -372,10 +372,12 @@ function CategoryCard({
           onClick={onToggle}
           className={`absolute inset-0 z-10 rounded-t-[2rem] ${FOCUS} focus-visible:-outline-offset-4`}
         />
-        {/* Foto: zet uit wanneer de categorie opent. */}
+        {/* Foto: zet uit wanneer de categorie opent. Vanaf md rekt ze mee met de tekst, tot tegen de onderrand. */}
         <span
-          className={`ease-luxe relative block w-full shrink-0 overflow-hidden transition-[height,flex-basis] duration-700 motion-reduce:transition-none [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] md:[mask-image:linear-gradient(to_right,#000_45%,rgba(0,0,0,0.55)_72%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000_55%,transparent)] md:[-webkit-mask-image:linear-gradient(to_right,#000_45%,rgba(0,0,0,0.55)_72%,transparent)] ${
-            open ? 'h-60 md:h-80 md:basis-[52%]' : 'h-44 md:h-60 md:basis-[42%]'
+          className={`ease-luxe relative block w-full shrink-0 overflow-hidden transition-[height,min-height,flex-basis] duration-700 motion-reduce:transition-none [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] md:[mask-image:linear-gradient(to_right,#000_45%,rgba(0,0,0,0.55)_72%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000_55%,transparent)] md:[-webkit-mask-image:linear-gradient(to_right,#000_45%,rgba(0,0,0,0.55)_72%,transparent)] ${
+            open
+              ? 'h-60 md:h-auto md:min-h-[20rem] md:basis-[52%]'
+              : 'h-44 md:h-auto md:min-h-[15rem] md:basis-[42%]'
           }`}
         >
           {category.image ? (
