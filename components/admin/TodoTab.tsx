@@ -76,7 +76,7 @@ function TodoRow({
                 {OWNER_LABEL[item.owner]}
               </span>
               {item.where && (
-                <span className="rounded-full px-2 py-0.5 text-[11px] text-primary/55">{item.where}</span>
+                <span className="rounded-full px-2 py-0.5 text-[11px] text-primary/70">{item.where}</span>
               )}
             </span>
           </span>

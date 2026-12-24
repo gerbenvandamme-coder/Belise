@@ -9,8 +9,8 @@ export const BUTTON_PRIMARY = `${CONTROL_BASE} bg-accent text-white hover:bg-acc
 export const BUTTON_SECONDARY = `${CONTROL_BASE} border border-taupe/50 bg-card text-primary hover:bg-canvas`;
 
 export const INPUT_CLASS =
-  'min-h-12 w-full rounded-2xl border border-taupe/50 bg-canvas px-4 text-base text-primary placeholder:text-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+  'min-h-12 w-full rounded-2xl border border-taupe/50 bg-canvas px-4 py-2.5 text-base text-primary placeholder:text-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 export const CARD_CLASS = 'rounded-3xl border border-taupe/40 bg-card p-5 shadow-sm';
 
-export const SECTION_LABEL = 'text-xs font-semibold uppercase tracking-[0.3em] text-accent-dark';
+export const SECTION_LABEL = 'text-xs font-semibold uppercase tracking-[0.12em] text-accent-dark';
