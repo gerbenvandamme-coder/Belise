@@ -17,7 +17,7 @@ import { toDateKey } from '@/lib/schedule';
 import { supabase } from '@/lib/supabase';
 import { removeBookingReferences, uploadBookingReference } from '@/lib/supabaseStorage';
 import { useTreatmentCategories } from '@/lib/useTreatmentCategories';
-import { conflictReason, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
+import { conflictReason, rulesOf, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
 import { loadOpenDays, NO_OPEN_DAYS, type OpenDays } from '@/lib/whitelist';
 import {
   LENGTH_LABELS,
@@ -319,6 +319,7 @@ function BookingFlow() {
   const { categories: allCategories, loaded: categoriesLoaded } = useTreatmentCategories();
   const categories = useMemo(() => visibleCategories(allCategories), [allCategories]);
   const bookableById = useMemo(() => buildBookableIndex(categories), [categories]);
+  const rules = useMemo(() => rulesOf(bookableById.values()), [bookableById]);
   const [initial] = useState(() =>
     getInitialSelection(searchParams.get('category'), searchParams.get('item')),
   );
@@ -326,7 +327,7 @@ function BookingFlow() {
   const [activeCategoryId, setActiveCategoryId] = useState<TreatmentCategoryId>(
     initial.categoryId,
   );
-  const [selectedIds, setSelectedIds] = useState<string[]>(() => sanitizeSelection(initial.treatmentIds));
+  const [selectedIds, setSelectedIds] = useState<string[]>(initial.treatmentIds);
   const [replacedNotice, setReplacedNotice] = useState<string | null>(null);
   const [lengthById, setLengthById] = useState<Partial<Record<string, LengthOption>>>({});
   const [date, setDate] = useState<Date | null>(null);
@@ -408,7 +409,7 @@ function BookingFlow() {
     }
     const firstTreatment = ids[0] ? bookableById.get(ids[0]) : undefined;
 
-    setSelectedIds(sanitizeSelection(ids));
+    setSelectedIds(sanitizeSelection(ids, rules));
     setLengthById(lengths);
     if (firstTreatment) setActiveCategoryId(firstTreatment.categoryId);
     setDate(parseDateKey(pending.dateKey));
@@ -419,7 +420,7 @@ function BookingFlow() {
       earlyPerformanceConsent: false,
     });
     setResumed(true);
-  }, [resumeRequested, categoriesLoaded, bookableById]);
+  }, [resumeRequested, categoriesLoaded, bookableById, rules]);
 
   // Behandelingen die de salon zelf toevoegde, staan niet in de vaste lijst. Die uit de URL
   // kiezen we voor zodra de actuele tarieven geladen zijn.
@@ -433,13 +434,14 @@ function BookingFlow() {
       .split(',')
       .map((id) => id.trim())
       .filter((id) => !STATIC_BOOKABLE_BY_ID.has(id) && bookableById.has(id));
+    // Ook zonder nieuwe behandelingen: de combinatieregels van de salon kennen we nu pas.
+    setSelectedIds((previous) => sanitizeSelection([...previous, ...added], rules));
     if (added.length === 0) return;
-    setSelectedIds((previous) => sanitizeSelection([...previous, ...added]));
     setTime(null);
     if (initial.treatmentIds.length === 0) {
       setActiveCategoryId(bookableById.get(added[0])?.categoryId ?? DEFAULT_CATEGORY_ID);
     }
-  }, [categoriesLoaded, bookableById, itemParam, resumeRequested, initial]);
+  }, [categoriesLoaded, bookableById, rules, itemParam, resumeRequested, initial]);
 
   const activeCategory = categories.find((category) => category.id === activeCategoryId);
 
@@ -496,12 +498,12 @@ function BookingFlow() {
   // Elke wijziging in de selectie verandert de duur, dus het gekozen tijdslot vervalt.
   // Overlappende pakketten (bv. twee nagelsets) kunnen niet samen: de nieuwe keuze vervangt de oude.
   const toggleTreatment = (id: string) => {
-    const result = toggleWithRules(selectedIds, id);
+    const result = toggleWithRules(selectedIds, id, rules);
     setSelectedIds(result.next);
     if (result.replaced.length > 0) {
       const names = result.replaced.map((other) => bookableById.get(other)?.title ?? other).join(' en ');
       setReplacedNotice(
-        `${names} vervangen door ${bookableById.get(id)?.title ?? id}. ${conflictReason(id, result.replaced[0]) ?? ''}`.trim(),
+        `${names} vervangen door ${bookableById.get(id)?.title ?? id}. ${conflictReason(id, result.replaced[0], rules) ?? ''}`.trim(),
       );
     } else {
       setReplacedNotice(null);

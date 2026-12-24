@@ -1,7 +1,9 @@
+import type { TreatmentItem } from '@/lib/treatments';
+
 /**
  * Extra uitleg in het info-venster op /behandelingen.
- * CONCEPTTEKST: algemene uitleg, nog na te lezen en aan te vullen door de eigenares
- * (zie To-do "Korte uitleg per behandeling"). Pas hier gerust de woorden aan.
+ * De eigenares beheert deze teksten in /admin (Behandelingen). Wat hier staat, is enkel de terugval
+ * wanneer de database niet bereikbaar is of nog geen teksten heeft.
  */
 
 export type InfoBlock = {
@@ -87,6 +89,12 @@ export const ITEM_NOTE: Record<string, string> = {
   brushing: 'Wassen en föhnen in model.',
 };
 
-export function infoFor(group: string): InfoBlock | undefined {
-  return GROUP_INFO[group];
+/** Uitleg van de groep waarin een behandeling staat. Lege teksten tonen we niet. */
+export function infoFor(item: TreatmentItem | undefined, group: string): InfoBlock | undefined {
+  const info = item?.info ?? GROUP_INFO[group];
+  return info && (info.description || info.tips?.length) ? info : undefined;
+}
+
+export function noteFor(item: TreatmentItem): string | undefined {
+  return (item.note ?? ITEM_NOTE[item.id]) || undefined;
 }

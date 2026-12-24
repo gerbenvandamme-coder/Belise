@@ -15,8 +15,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Clock, Info, Plus, Repeat2, X } from 'lucide-react';
-import { ITEM_NOTE, infoFor } from '@/lib/treatmentInfo';
-import { conflictReason, conflictsWith, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
+import { infoFor, noteFor } from '@/lib/treatmentInfo';
+import { conflictReason, conflictsWith, rulesOf, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
 import {
   LENGTH_LABELS,
   LENGTH_OPTIONS,
@@ -75,6 +75,8 @@ type Selection = {
   has: (id: string) => boolean;
   /** Gekozen behandelingen die met `id` botsen. */
   conflicts: (id: string) => string[];
+  /** Waarom twee behandelingen niet samen kunnen. */
+  reason: (id: string, otherId: string) => string | null;
   toggle: (id: string) => void;
   remove: (id: string) => void;
   clear: () => void;
@@ -91,6 +93,7 @@ function useSelection(): Selection {
 /** Selectie van behandelingen, bewaard voor dit tabblad (sessionStorage) zodat terugkeren niets wist. */
 function useSelectionState(byId: ReadonlyMap<string, TreatmentItem>): Selection {
   const [ids, setIds] = useState<string[]>([]);
+  const rules = useMemo(() => rulesOf(byId.values()), [byId]);
   const [notice, setNotice] = useState<string | null>(null);
   const loaded = useRef(false);
   const noticeTimer = useRef<number | undefined>(undefined);
@@ -100,13 +103,13 @@ function useSelectionState(byId: ReadonlyMap<string, TreatmentItem>): Selection 
       const raw = window.sessionStorage.getItem(STORAGE_KEY);
       const parsed: unknown = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) {
-        setIds(sanitizeSelection(parsed.filter((id): id is string => typeof id === 'string' && byId.has(id))));
+        setIds(sanitizeSelection(parsed.filter((id): id is string => typeof id === 'string' && byId.has(id)), rules));
       }
     } catch {
       // Geen opslag beschikbaar: selectie blijft enkel in het geheugen.
     }
     loaded.current = true;
-  }, [byId]);
+  }, [byId, rules]);
 
   useEffect(() => {
     if (!loaded.current) return;
@@ -127,14 +130,14 @@ function useSelectionState(byId: ReadonlyMap<string, TreatmentItem>): Selection 
 
   const toggle = useCallback(
     (id: string) => {
-      const result = toggleWithRules(ids, id);
+      const result = toggleWithRules(ids, id, rules);
       setIds(result.next);
       if (result.replaced.length > 0) {
         const names = result.replaced.map((other) => byId.get(other)?.title ?? other).join(' en ');
-        showNotice(`${names} vervangen door ${byId.get(id)?.title ?? id}. ${conflictReason(id, result.replaced[0]) ?? ''}`.trim());
+        showNotice(`${names} vervangen door ${byId.get(id)?.title ?? id}. ${conflictReason(id, result.replaced[0], rules) ?? ''}`.trim());
       }
     },
-    [ids, byId, showNotice],
+    [ids, byId, rules, showNotice],
   );
 
   return useMemo(
@@ -142,12 +145,13 @@ function useSelectionState(byId: ReadonlyMap<string, TreatmentItem>): Selection 
       ids,
       notice,
       has: (id: string) => ids.includes(id),
-      conflicts: (id: string) => conflictsWith(id, ids),
+      conflicts: (id: string) => conflictsWith(id, ids, rules),
+      reason: (id: string, otherId: string) => conflictReason(id, otherId, rules),
       toggle,
       remove: (id: string) => setIds((current) => current.filter((other) => other !== id)),
       clear: () => setIds([]),
     }),
-    [ids, notice, toggle],
+    [ids, notice, rules, toggle],
   );
 }
 
@@ -203,7 +207,7 @@ function TreatmentRow({ item, onInfo }: { item: TreatmentItem; onInfo: () => voi
   const picked = useSelection().has(item.id);
   const price = getPriceRange(item);
   const duration = getDurationRange(item);
-  const note = ITEM_NOTE[item.id];
+  const note = noteFor(item);
 
   return (
     <li
@@ -259,7 +263,7 @@ function GroupPanel({
 }) {
   const panelId = useId();
   const range = rangeOf(group.items);
-  const info = infoFor(group.label);
+  const info = infoFor(group.items[0], group.label);
   const isOpen = single || open;
 
   return (
@@ -725,8 +729,8 @@ function DialogBody({
   onClose: () => void;
 }) {
   const { item, group, category } = selected;
-  const info = infoFor(group);
-  const note = ITEM_NOTE[item.id];
+  const info = infoFor(item, group);
+  const note = noteFor(item);
   const perLength = hasLengthOptions(item);
   const price = getPriceRange(item);
   const processing = getProcessingDurationMin(item, perLength ? 'medium' : null);
@@ -834,7 +838,7 @@ function ConflictHint({ item }: { item: TreatmentItem }) {
       <Repeat2 size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
       <span>
         Kan niet samen met wat je al koos. Kies je deze, dan vervangt ze die behandeling.{' '}
-        {conflictReason(item.id, others[0])}
+        {selection.reason(item.id, others[0])}
       </span>
     </p>
   );
