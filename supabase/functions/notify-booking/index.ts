@@ -2,8 +2,10 @@
 //
 //   kind = 'requested'        de klant heeft geboekt  → ontvangstmail naar de klant + melding naar de salon
 //   kind = 'confirmed'        de salon bevestigt      → bevestiging naar de klant (duurzame drager, WER)
+//   kind = 'moved'            de salon verplaatst     → het nieuwe moment naar de klant
 //   kind = 'salon_cancelled'  de salon annuleert      → bericht naar de klant
 //
+// Klanten zonder account (guest_name) krijgen dezelfde mails als de salon een mailadres noteerde.
 // Herroept de klant zelf, dan verstuurt notify-cancellation de mails.
 //
 // Zelfde secrets als notify-cancellation: RESEND_API_KEY, MAIL_FROM, SALON_NOTIFY_EMAIL.
@@ -12,7 +14,7 @@
 // Uitrollen: supabase functions deploy notify-booking
 // (of in het dashboard: Edge Functions → Deploy a new function → deze code plakken).
 //
-// Wijzigen de voorwaarden op de site (app/algemene-voorwaarden), pas dan ook LEGAL_HTML hieronder aan.
+// Wijzigen de voorwaarden op de site (app/algemene-voorwaarden), pas dan ook legalHtml hieronder aan.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -29,25 +31,26 @@ const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://www.belise.be').replace(/\/$/, '');
-const KINDS = ['requested', 'confirmed', 'salon_cancelled'] as const;
+const KINDS = ['requested', 'confirmed', 'moved', 'salon_cancelled'] as const;
 type Kind = (typeof KINDS)[number];
 type Treatment = { label?: string; title?: string; price_euro?: number };
 
-const PRACTICAL_HTML = `
+/** Een gast heeft geen account, dus geen pagina "Mijn afspraken". */
+const practicalHtml = (guest: boolean) => `
   <p><strong>Adres:</strong> Nanovestraat 71 A, 1745 Opwijk<br>
   <strong>Parkeren:</strong> aan de overkant van de straat langs de zijkant, in de Oude Pastoriedreef of langs de weg in de Millenniumstraat.<br>
   <strong>Betalen:</strong> ter plaatse na je behandeling, met Payconiq of cash. Geen voorschot.</p>
-  <p>Kun je niet komen? Annuleren is altijd kosteloos. Laat het als het kan minstens 24 uur vooraf weten, via <a href="${SITE_URL}/account/mijn-afspraken">Mijn afspraken</a> of WhatsApp (0488 33 46 95).</p>`;
+  <p>Kun je niet komen? Annuleren is altijd kosteloos. Laat het als het kan minstens 24 uur vooraf weten, via ${guest ? '' : `<a href="${SITE_URL}/account/mijn-afspraken">Mijn afspraken</a> of `}WhatsApp (0488 33 46 95).</p>`;
 
 // Volledige tekst in de mail zelf: een link alleen is geen duurzame gegevensdrager.
-const LEGAL_HTML = `
+const legalHtml = ({ guest, earlyConsent }: { guest: boolean; earlyConsent: boolean }) => `
   <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
   <div style="font-size:13px;color:#555">
     <p><strong>Je overeenkomst</strong><br>
     Je afspraak is met Lise Vrijders, handelend onder de naam Belise (eenmanszaak), Nanovestraat 71 A, 1745 Opwijk, ondernemingsnummer 1002.326.338, 0488 33 46 95, lisevrijders@outlook.com. De prijs is de totaalprijs; Belise is vrijgesteld van btw (bijzondere vrijstellingsregeling kleine ondernemingen).</p>
     <p><strong>Herroepingsrecht</strong><br>
-    Je kunt binnen 14 kalenderdagen na deze bevestiging zonder reden en zonder kosten afzien van je afspraak. Dat kan met de knop "Afspraak herroepen of annuleren" onder Mijn afspraken, of met een duidelijke verklaring per e-mail of bericht (het formulier hieronder mag, maar hoeft niet). Je bent op tijd als je je verklaring vóór het einde van die termijn verstuurt.</p>
-    <p>Bij het boeken heb je uitdrukkelijk gevraagd dat je behandeling binnen die 14 dagen mag plaatsvinden en erkend dat je je herroepingsrecht verliest zodra ze volledig is uitgevoerd (art. VI.53, 1°, WER).</p>
+    Je kunt binnen 14 kalenderdagen na deze bevestiging zonder reden en zonder kosten afzien van je afspraak. Dat kan ${guest ? '' : 'met de knop "Afspraak herroepen of annuleren" onder Mijn afspraken, of '}met een duidelijke verklaring per e-mail of bericht (het formulier hieronder mag, maar hoeft niet). Je bent op tijd als je je verklaring vóór het einde van die termijn verstuurt.</p>
+    ${earlyConsent ? `<p>Bij het boeken heb je uitdrukkelijk gevraagd dat je behandeling binnen die 14 dagen mag plaatsvinden en erkend dat je je herroepingsrecht verliest zodra ze volledig is uitgevoerd (art. VI.53, 1°, WER).</p>` : ''}
     <p><strong>Modelformulier voor herroeping</strong><br>
     (dit formulier alleen invullen en terugzenden als je de overeenkomst wilt herroepen)<br>
     – Aan Lise Vrijders (Belise), Nanovestraat 71 A, 1745 Opwijk, lisevrijders@outlook.com:<br>
@@ -59,7 +62,8 @@ const LEGAL_HTML = `
     – Datum:</p>
     <p><strong>Klachten</strong><br>
     Niet tevreden? Laat het liefst binnen 7 dagen na je behandeling weten; dit beperkt je wettelijke rechten niet. Breekt er binnen een week een gelnagel, dan is het herstel gratis. Komen we er samen niet uit, dan kun je terecht bij de Consumentenombudsdienst (consumentenombudsdienst.be).</p>
-    <p>Alle voorwaarden: <a href="${SITE_URL}/algemene-voorwaarden">${SITE_URL}/algemene-voorwaarden</a></p>
+    <p>Alle voorwaarden: <a href="${SITE_URL}/algemene-voorwaarden">${SITE_URL}/algemene-voorwaarden</a><br>
+    Hoe we met je gegevens omgaan: <a href="${SITE_URL}/privacy">${SITE_URL}/privacy</a></p>
   </div>`;
 
 const page = (title: string, body: string) => `
@@ -115,13 +119,15 @@ Deno.serve(async (req) => {
 
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, client_id, booking_date, start_time, treatments, total_price')
+    .select('id, client_id, guest_name, guest_email, booking_date, start_time, treatments, total_price, early_performance_consent_at')
     .eq('id', bookingId)
     .maybeSingle();
   if (!booking) return json({ error: 'not_found' }, 404);
 
-  const { data: client } =
-    kind === 'requested'
+  const isGuest = booking.client_id === null;
+  const { data: client } = isGuest
+    ? { data: { full_name: booking.guest_name ?? '', email: booking.guest_email } }
+    : kind === 'requested'
       ? await supabase.from('client_own_profile').select('full_name, email').maybeSingle()
       : await supabase.from('admin_profiles').select('full_name, email').eq('id', booking.client_id).maybeSingle();
   const to = kind === 'requested' ? (userData.user.email ?? client?.email) : client?.email;
@@ -147,6 +153,9 @@ Deno.serve(async (req) => {
   const total = `€ ${Number(booking.total_price).toLocaleString('nl-BE')}`;
   const name = client?.full_name ?? '';
   const details = `<p><strong>Behandeling:</strong> ${escapeHtml(what)}<br><strong>Datum:</strong> ${escapeHtml(when)}<br><strong>Totaal:</strong> ${escapeHtml(total)}<br><strong>Referentie:</strong> ${escapeHtml(booking.id.slice(0, 8))}</p>`;
+  const terms =
+    practicalHtml(isGuest) +
+    legalHtml({ guest: isGuest, earlyConsent: booking.early_performance_consent_at !== null });
   const hello = `<p>Dag ${escapeHtml(name)},</p>`;
 
   try {
@@ -163,7 +172,16 @@ Deno.serve(async (req) => {
       await sendMail(
         to,
         `Je afspraak bij Belise is bevestigd: ${when}`,
-        page('Je afspraak is bevestigd', `${hello}<p>Je afspraak staat vast. Tot dan!</p>${details}${PRACTICAL_HTML}${LEGAL_HTML}`),
+        page('Je afspraak is bevestigd', `${hello}<p>Je afspraak staat vast. Tot dan!</p>${details}${terms}`),
+      );
+    } else if (kind === 'moved') {
+      await sendMail(
+        to,
+        `Je afspraak bij Belise is verplaatst: ${when}`,
+        page(
+          'Je afspraak is verplaatst',
+          `${hello}<p>Je afspraak heeft een nieuw moment en staat vast. Dit vervangt het vorige moment.</p>${details}${terms}`,
+        ),
       );
     } else {
       await sendMail(

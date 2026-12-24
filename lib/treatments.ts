@@ -1,3 +1,6 @@
+import type { InfoBlock } from '@/lib/treatmentInfo';
+import type { ConflictSet } from '@/lib/treatmentRules';
+
 export type TreatmentCategoryId = 'nails' | 'waxing' | 'hair' | 'massage';
 
 export const LENGTH_OPTIONS = ['short', 'medium', 'long'] as const;
@@ -26,6 +29,12 @@ export type TreatmentItem = {
   activeDurationMin: LengthValue<number>;
   /** Inwerktijd in minuten, zonder actief werk. Standaard 0. */
   processingDurationMin?: LengthValue<number>;
+  /** Korte uitleg uit /admin. Ontbreekt ze, dan geldt de tekst in lib/treatmentInfo.ts. */
+  note?: string;
+  /** Uitleg en tips van de groep, uit /admin. Zelfde terugval. */
+  info?: InfoBlock;
+  /** Combinatieregels met deze behandeling, uit /admin. Terugval: lib/treatmentRules.ts. */
+  rules?: readonly ConflictSet[];
 };
 
 export type TreatmentCategory = {
