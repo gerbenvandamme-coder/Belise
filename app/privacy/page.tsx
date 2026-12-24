@@ -238,6 +238,10 @@ export default function PrivacyPage() {
             in opmaak vervalt na een uur.
           </li>
           <li>
+            De portfoliofoto die je als voorbeeld koos: tot je geboekt hebt. Na 2 uur gebruiken we
+            die keuze niet meer.
+          </li>
+          <li>
             Het e-mailadres waarmee je aan het inloggen bent: tot je ingelogd bent of het tabblad
             sluit, en hoogstens een uur.
           </li>
