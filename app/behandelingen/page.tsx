@@ -46,10 +46,9 @@ export default async function TreatmentsPage() {
           }
         >
           <p>
-            Open een categorie en tik op een behandeling voor meer uitleg. Met &quot;Toevoegen&quot;
-            stel je je afspraak samen, ook uit verschillende categorieën; daarna kies je de datum. De
-            prijzen zijn richtprijzen: de definitieve prijs hangt af van lengte, design en eventuele
-            verwijdering van een oude set.
+            Tik op een behandeling voor uitleg. Met &quot;Toevoegen&quot; stel je je afspraak samen,
+            ook uit verschillende categorieën. De prijzen zijn richtprijzen: de definitieve prijs hangt
+            af van lengte, design en eventuele verwijdering van een oude set.
           </p>
         </PageHeader>
 
