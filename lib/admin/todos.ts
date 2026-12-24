@@ -51,15 +51,15 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
       },
       {
         id: 'migraties',
-        title: 'Databasestructuur installeren (11 migraties)',
+        title: 'Databasestructuur installeren (12 migraties)',
         owner: 'ontwikkelaar',
         priority: 1,
         why: 'Maakt de tabellen, beveiligingsregels en opslagmappen aan.',
         steps: [
           'Supabase → SQL Editor, de bestanden uit supabase/migrations/ in deze volgorde uitvoeren:',
           '1 init_belise · 2 whitelist_availability · 3 whitelist_create_booking · 4 admin_services_site_settings',
-          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails',
-          'Alles is herhaalbaar: opnieuw uitvoeren kan geen kwaad.',
+          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails · 12 beveiliging_en_rechten',
+          'Voer elk bestand één keer uit. Nummer 4 later opnieuw uitvoeren zet verwijderde behandelingen terug; nummer 5, 6 of 10 zet oudere regels terug.',
         ],
         where: 'Supabase → SQL Editor',
       },

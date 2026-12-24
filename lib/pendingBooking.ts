@@ -1,5 +1,6 @@
 /**
- * Bewaart de gekozen boeking tijdelijk in sessionStorage terwijl de klant inlogt via een magic link.
+ * Bewaart de gekozen boeking tijdelijk (hoogstens een uur) in localStorage terwijl de klant inlogt via een magic link.
+ * Geen sessionStorage: de link uit de mail opent een nieuw tabblad, en dat ziet die opslag niet.
  * Foto's (File-objecten) kunnen hier niet in; die kiest de klant na het inloggen opnieuw.
  */
 const STORAGE_KEY = 'belise.pendingBooking';
@@ -30,15 +31,15 @@ function isStringRecord(value: unknown): value is Record<string, string> {
 export function savePendingBooking(booking: PendingBooking): void {
   try {
     const stored: StoredPendingBooking = { ...booking, savedAt: Date.now() };
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch {
-    // sessionStorage kan geblokkeerd zijn (privémodus). De klant kiest dan opnieuw.
+    // localStorage kan geblokkeerd zijn (privémodus). De klant kiest dan opnieuw.
   }
 }
 
 export function clearPendingBooking(): void {
   try {
-    window.sessionStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Niets te wissen als opslag niet beschikbaar is.
   }
@@ -46,7 +47,7 @@ export function clearPendingBooking(): void {
 
 export function loadPendingBooking(): PendingBooking | null {
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
 
     const parsed: unknown = JSON.parse(raw);

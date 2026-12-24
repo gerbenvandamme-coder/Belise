@@ -13,7 +13,7 @@ import { clearNailDesign, loadNailDesign } from '@/lib/nailDesignHandoff';
 import { clearPendingBooking, loadPendingBooking, savePendingBooking } from '@/lib/pendingBooking';
 import { toDateKey } from '@/lib/schedule';
 import { supabase } from '@/lib/supabase';
-import { uploadBookingReference } from '@/lib/supabaseStorage';
+import { removeBookingReferences, uploadBookingReference } from '@/lib/supabaseStorage';
 import { useTreatmentCategories } from '@/lib/useTreatmentCategories';
 import { conflictReason, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
 import { loadOpenDays, NO_OPEN_DAYS, type OpenDays } from '@/lib/whitelist';
@@ -567,6 +567,8 @@ function BookingFlow() {
       });
 
       if (rpcError) {
+        // Elke poging uploadt opnieuw onder een nieuw id; zonder opkuis blijven er foto's achter.
+        void removeBookingReferences([referenceNowPath, inspirationPath]);
         const { message, slotLost } = readBookingError(rpcError);
         // Is het tijdslot weg, dan kiest de klant opnieuw een tijd.
         if (slotLost) setTime(null);
