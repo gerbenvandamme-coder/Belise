@@ -108,3 +108,14 @@ do $$ declare v uuid; begin
 end $$;
 select tests.fails('select tests.book(gen_random_uuid(), current_date + 9, ''10:00'')', 'Je hebt vandaag al veel%', 'daglimiet op aanvragen');
 rollback;
+
+-- Account wissen: uur komt vrij en er blijft niets persoonlijks op de afspraak staan
+begin;
+select tests.login('a');
+select tests.book('10000000-0000-0000-0000-000000000009', current_date + 5, '10:00');
+select public.delete_own_account();
+select tests.login('b');
+select tests.ok(tests.book(gen_random_uuid(), current_date + 5, '10:00') = 'pending', 'uur is vrij na wissen van account');
+select tests.login('admin');
+select tests.ok((select status = 'cancelled' and client_id is null and client_notes is null from public.bookings where id = '10000000-0000-0000-0000-000000000009'), 'afspraak van gewist account is geannuleerd en leeg');
+rollback;
