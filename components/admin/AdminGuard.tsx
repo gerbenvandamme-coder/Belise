@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { BUTTON_PRIMARY, CARD_CLASS, INPUT_CLASS } from '@/lib/admin/ui';
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, CARD_CLASS, INPUT_CLASS } from '@/lib/admin/ui';
 
 type GuardState = 'checking' | 'signed-out' | 'allowed';
 
@@ -129,6 +130,11 @@ export default function AdminGuard({ children }: AdminGuardProps) {
         <button type="submit" disabled={submitting} className={`${BUTTON_PRIMARY} w-full`}>
           {submitting ? 'Bezig…' : 'Inloggen'}
         </button>
+
+        {/* Een account via /account heeft geen wachtwoord: die beheerder logt in met een maillink. */}
+        <Link href="/account?next=/admin" className={`${BUTTON_SECONDARY} w-full`}>
+          Inloggen met een link per e-mail
+        </Link>
       </form>
     </main>
   );

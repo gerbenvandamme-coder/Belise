@@ -201,7 +201,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
           'Ontharing: welke wax gebruik je, hoe lang blijft het glad, nazorg?',
           'Snit & kleuring / mèches / balayage: verschil tussen mèches en balayage, wat is "deels"?',
           'Brushing: wat bepaalt kort/midden/lang?',
-          'Massages: naam, prijs en duur toevoegen in tab Tarieven & site; de categorie verschijnt dan vanzelf.',
+          'Massages: naam, prijs en duur toevoegen in tab Behandelingen & prijzen; de categorie verschijnt dan vanzelf.',
         ],
         where: 'Pagina Behandelingen',
       },
@@ -241,9 +241,9 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         priority: 2,
         why: 'De agenda plant op basis van de duur; een te korte duur geeft overboekingen.',
         steps: [
-          'Tab "Tarieven & site": elke behandeling nalopen op prijs en duur.',
+          'Tab "Behandelingen & prijzen": elke behandeling nalopen op prijs en duur.',
         ],
-        where: 'Tab Tarieven & site',
+        where: 'Tab Behandelingen & prijzen',
       },
       {
         id: 'portfolio',

@@ -11,7 +11,7 @@
 //   SALON_NOTIFY_EMAIL    bv. lisevrijders@outlook.com
 // SUPABASE_URL en SUPABASE_ANON_KEY zet Supabase zelf.
 //
-// Vereist migratie 12 (20261224_beveiliging_en_rechten.sql); voer die eerst uit.
+// Vereist migratie 13 (20261224_beveiliging_en_rechten.sql); voer die eerst uit.
 //
 // Uitrollen: supabase functions deploy notify-cancellation
 // (of in het dashboard: Edge Functions → Deploy a new function → deze code plakken).

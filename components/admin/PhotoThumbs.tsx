@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { FOCUS_RING } from '@/lib/admin/ui';
 
@@ -17,6 +17,12 @@ export default function PhotoThumbs({ paths }: PhotoThumbsProps) {
   const pathKey = pathList.join('|');
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // showModal houdt de focus in het venster en sluit met Escape.
+  useEffect(() => {
+    if (preview) dialogRef.current?.showModal();
+  }, [preview]);
 
   useEffect(() => {
     const list = pathKey ? pathKey.split('|') : [];
@@ -69,12 +75,12 @@ export default function PhotoThumbs({ paths }: PhotoThumbsProps) {
       )}
 
       {preview && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={dialogRef}
           aria-label="Referentiefoto"
-          onClick={() => setPreview(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          onClose={() => setPreview(null)}
+          onClick={() => dialogRef.current?.close()}
+          className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-black/85 p-4"
         >
           <img
             src={preview}
@@ -83,12 +89,12 @@ export default function PhotoThumbs({ paths }: PhotoThumbsProps) {
           />
           <button
             type="button"
-            onClick={() => setPreview(null)}
+            onClick={() => dialogRef.current?.close()}
             className={`absolute right-4 top-4 inline-flex min-h-12 items-center rounded-full bg-white px-5 text-sm font-medium text-primary ${FOCUS_RING}`}
           >
             Sluiten
           </button>
-        </div>
+        </dialog>
       )}
     </>
   );

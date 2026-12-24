@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { useToast } from '@/components/admin/Toast';
+import { searchable } from '@/lib/admin/format';
 import { supabase } from '@/lib/supabase';
 import {
   BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
   CARD_CLASS,
   FOCUS_RING,
   INPUT_CLASS,
-  SECTION_LABEL,
 } from '@/lib/admin/ui';
 import {
   LENGTH_LABELS,
@@ -43,6 +45,8 @@ export default function SettingsTab() {
   const [services, setServices] = useState<ServiceRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [query, setQuery] = useState('');
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,48 +75,76 @@ export default function SettingsTab() {
   const nextSortOrder =
     Math.max(0, ...(services ?? []).map((service) => service.sort_order)) + 1;
 
+  const needle = searchable(query.trim());
+  const matches = (services ?? []).filter((service) =>
+    searchable(`${service.title} ${service.group_name ?? ''}`).includes(needle),
+  );
+
   return (
-    <div className="space-y-12">
-      <section aria-labelledby="services-heading" className="space-y-8">
-        <h2 id="services-heading" className={SECTION_LABEL}>
-          Behandelingen, prijzen & duur
-        </h2>
+    <div className="space-y-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <label className="block flex-1 text-sm text-primary/80">
+          Zoek een behandeling
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className={`mt-2 ${INPUT_CLASS}`}
+          />
+        </label>
+        <button
+          type="button"
+          aria-expanded={adding}
+          disabled={services === null}
+          onClick={() => setAdding((value) => !value)}
+          className={adding ? BUTTON_SECONDARY : BUTTON_PRIMARY}
+        >
+          {adding ? 'Sluiten' : 'Nieuwe behandeling'}
+        </button>
+      </div>
 
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        {services === null && !error && (
-          <p className="text-sm text-primary/70">Behandelingen laden…</p>
-        )}
+      {adding && services !== null && (
+        <NewServiceForm
+          nextSortOrder={nextSortOrder}
+          onCreated={() => {
+            setAdding(false);
+            reload();
+          }}
+        />
+      )}
 
-        {services !== null &&
-          TREATMENT_CATEGORIES.map((category) => {
-            const rows = services.filter((service) => service.category_id === category.id);
-            return (
-              <div key={category.id} className="space-y-3">
-                <h3 className="font-serif text-xl font-normal text-primary">{category.title}</h3>
-                <ul className="space-y-3">
-                  {rows.map((service) => (
-                    <ServiceEditor
-                      key={service.id}
-                      service={service}
-                      onChanged={reload}
-                      onError={setError}
-                    />
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {services === null && !error && (
+        <p role="status" className="text-sm text-primary/70">
+          Behandelingen laden…
+        </p>
+      )}
+      {services !== null && matches.length === 0 && (
+        <p className="text-sm text-primary/80">
+          {needle ? `Geen behandeling gevonden voor "${query.trim()}".` : 'Nog geen behandelingen.'}
+        </p>
+      )}
 
-        {services !== null && (
-          <NewServiceForm nextSortOrder={nextSortOrder} onCreated={reload} onError={setError} />
-        )}
-      </section>
-
-      <AnnouncementSection />
+      {TREATMENT_CATEGORIES.map((category) => {
+        const rows = matches.filter((service) => service.category_id === category.id);
+        if (rows.length === 0) return null;
+        return (
+          <section key={category.id} aria-labelledby={`cat-${category.id}`} className="space-y-3">
+            <h2 id={`cat-${category.id}`} className="font-serif text-xl font-normal text-primary">
+              {category.title}
+            </h2>
+            <ul className="space-y-2">
+              {rows.map((service) => (
+                <ServiceEditor key={service.id} service={service} onChanged={reload} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -120,7 +152,6 @@ export default function SettingsTab() {
 type ServiceEditorProps = {
   service: ServiceRow;
   onChanged: () => void;
-  onError: (message: string) => void;
 };
 
 type Fields = { price: string; active: string; processing: string };
@@ -139,7 +170,9 @@ function parseWhole(raw: string, min: number): number | null {
  * Eén behandeling: naam, groep, prijs en duur aanpassen, zichtbaarheid en verwijderen.
  * Duurtijden zijn richttijden; de agenda plant ermee.
  */
-function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
+function ServiceEditor({ service, onChanged }: ServiceEditorProps) {
+  const toast = useToast();
+  const [formError, setFormError] = useState<string | null>(null);
   const pricing = readLengthPricing(service.length_pricing);
   const initialFields = (): Record<string, Fields> =>
     pricing
@@ -180,9 +213,10 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
   }
 
   async function save() {
+    setFormError(null);
     const cleanTitle = title.trim();
     if (!cleanTitle) {
-      onError('Geef de behandeling een naam.');
+      setFormError('Geef de behandeling een naam.');
       return;
     }
 
@@ -192,7 +226,7 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
       const active = parseWhole(value.active, 1);
       const processing = parseWhole(value.processing, 0);
       if (price === null || active === null || processing === null) {
-        onError(`Controleer ${cleanTitle}: prijs en inwerktijd zijn 0 of meer, de duur minstens 1 minuut.`);
+        setFormError(`Vul overal hele getallen in, zonder komma. Prijs en inwerktijd mogen 0 zijn, de duur is minstens 1 minuut.`);
         return;
       }
       parsed[key] = { price, active, processing };
@@ -221,10 +255,11 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
     setSaving(false);
 
     if (error) {
-      onError('Opslaan mislukt. Probeer opnieuw.');
+      setFormError('Opslaan mislukt. Probeer opnieuw.');
       return;
     }
     setOpen(false);
+    toast(`${cleanTitle} opgeslagen. Binnen een minuut op de website.`);
     onChanged();
   }
 
@@ -237,9 +272,14 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
     setSaving(false);
 
     if (error) {
-      onError('Zichtbaarheid wijzigen mislukt. Probeer opnieuw.');
+      toast('Zichtbaarheid wijzigen mislukt. Probeer opnieuw.', { tone: 'error' });
       return;
     }
+    toast(
+      service.is_active
+        ? `${service.title} staat niet meer op de website.`
+        : `${service.title} staat weer op de website.`,
+    );
     onChanged();
   }
 
@@ -250,13 +290,15 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
     setConfirmDelete(false);
 
     if (error) {
-      onError('Verwijderen mislukt. Probeer opnieuw.');
+      toast('Verwijderen mislukt. Probeer opnieuw.', { tone: 'error' });
       return;
     }
+    toast(`${service.title} is verwijderd.`);
     onChanged();
   }
 
   function cancel() {
+    setFormError(null);
     setTitle(service.title);
     setGroup(service.group_name ?? '');
     setFields(initialFields());
@@ -264,7 +306,7 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
   }
 
   return (
-    <li className={`${CARD_CLASS} space-y-4`}>
+    <li className={`${CARD_CLASS} space-y-4 !py-3`}>
       <div className="flex items-start justify-between gap-3">
         <button
           type="button"
@@ -273,7 +315,7 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
           className={`min-h-12 flex-1 rounded-xl text-left ${FOCUS_RING}`}
         >
           <p className="font-medium text-primary">{service.title}</p>
-          <p className="text-xs text-primary/60">
+          <p className="text-xs text-primary/70">
             {service.group_name ? `${service.group_name} · ` : ''}
             {summary} · {durationSummary}
           </p>
@@ -320,11 +362,11 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
           {Object.keys(fields).map((key) => (
             <fieldset key={key} className="space-y-2">
               {key !== FIXED_KEY && (
-                <legend className="text-xs font-semibold uppercase tracking-[0.12em] text-primary/60">
+                <legend className="text-xs font-semibold uppercase tracking-[0.12em] text-primary/70">
                   {LENGTH_LABELS[key as LengthOption]}
                 </legend>
               )}
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 items-end gap-3">
                 <label className="text-sm text-primary/80">
                   Prijs (€)
                   <input
@@ -343,7 +385,7 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
                     type="number"
                     inputMode="numeric"
                     min={1}
-                    step={5}
+                    step={1}
                     value={fields[key].active}
                     onChange={(event) => setField(key, 'active', event.target.value)}
                     className={`mt-2 ${INPUT_CLASS}`}
@@ -355,7 +397,7 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
                     type="number"
                     inputMode="numeric"
                     min={0}
-                    step={5}
+                    step={1}
                     value={fields[key].processing}
                     onChange={(event) => setField(key, 'processing', event.target.value)}
                     className={`mt-2 ${INPUT_CLASS}`}
@@ -364,11 +406,16 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
               </div>
             </fieldset>
           ))}
-          <p className="text-xs text-primary/55">
+          <p className="text-xs text-primary/70">
             De duur is een richttijd: de agenda plant er afspraken mee. Inwerktijd is wachttijd
             zonder actief werk (bv. bij kleuring).
           </p>
 
+          {formError && (
+            <p role="alert" className="text-sm font-medium text-red-700">
+              {formError}
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" disabled={saving} onClick={save} className={`${BUTTON_PRIMARY} w-full`}>
               {saving ? 'Opslaan…' : 'Opslaan'}
@@ -425,39 +472,37 @@ function ServiceEditor({ service, onChanged, onError }: ServiceEditorProps) {
 type NewServiceFormProps = {
   nextSortOrder: number;
   onCreated: () => void;
-  onError: (message: string) => void;
 };
 
-function NewServiceForm({ nextSortOrder, onCreated, onError }: NewServiceFormProps) {
+function NewServiceForm({ nextSortOrder, onCreated }: NewServiceFormProps) {
+  const toast = useToast();
+  const [formError, setFormError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState<TreatmentCategoryId>('nails');
   const [price, setPrice] = useState('');
   const [duration, setDuration] = useState('');
+  const [processing, setProcessing] = useState('0');
   const [group, setGroup] = useState('');
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanTitle = title.trim();
-    const priceValue = Number(price);
-    const durationValue = Number(duration);
+    const priceValue = parseWhole(price, 0);
+    const durationValue = parseWhole(duration, 1);
+    const processingValue = parseWhole(processing, 0);
 
     if (!cleanTitle) {
-      onError('Geef de behandeling een naam.');
+      setFormError('Geef de behandeling een naam.');
       return;
     }
-    if (
-      !Number.isInteger(priceValue) ||
-      priceValue < 0 ||
-      !Number.isInteger(durationValue) ||
-      durationValue <= 0
-    ) {
-      onError('Vul een geheel bedrag en een actieve duur in minuten in.');
+    if (priceValue === null || durationValue === null || processingValue === null) {
+      setFormError('Vul hele getallen in, zonder komma. De duur is minstens 1 minuut.');
       return;
     }
     const id = slugify(cleanTitle);
     if (!id) {
-      onError('De naam bevat geen letters of cijfers.');
+      setFormError('De naam bevat geen letters of cijfers.');
       return;
     }
 
@@ -469,13 +514,13 @@ function NewServiceForm({ nextSortOrder, onCreated, onError }: NewServiceFormPro
       group_name: group.trim() || null,
       price_euro: priceValue,
       active_duration_min: durationValue,
-      processing_duration_min: 0,
+      processing_duration_min: processingValue,
       sort_order: nextSortOrder,
     });
     setSaving(false);
 
     if (error) {
-      onError(
+      setFormError(
         error.code === '23505'
           ? 'Er bestaat al een behandeling met die naam.'
           : 'Behandeling toevoegen mislukt.',
@@ -483,10 +528,7 @@ function NewServiceForm({ nextSortOrder, onCreated, onError }: NewServiceFormPro
       return;
     }
 
-    setTitle('');
-    setPrice('');
-    setDuration('');
-    setGroup('');
+    toast(`${cleanTitle} toegevoegd. Binnen een minuut op de website.`);
     onCreated();
   }
 
@@ -532,7 +574,7 @@ function NewServiceForm({ nextSortOrder, onCreated, onError }: NewServiceFormPro
         />
       </label>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-3 items-end gap-3">
         <label className="text-sm text-primary/80">
           Prijs (€)
           <input
@@ -547,7 +589,7 @@ function NewServiceForm({ nextSortOrder, onCreated, onError }: NewServiceFormPro
           />
         </label>
         <label className="text-sm text-primary/80">
-          Actieve duur (minuten)
+          Duur (min)
           <input
             type="number"
             inputMode="numeric"
@@ -559,117 +601,28 @@ function NewServiceForm({ nextSortOrder, onCreated, onError }: NewServiceFormPro
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
+        <label className="text-sm text-primary/80">
+          Inwerktijd (min)
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            value={processing}
+            onChange={(event) => setProcessing(event.target.value)}
+            className={`mt-2 ${INPUT_CLASS}`}
+          />
+        </label>
       </div>
 
+      {formError && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          {formError}
+        </p>
+      )}
       <button type="submit" disabled={saving} className={`${BUTTON_PRIMARY} w-full`}>
         {saving ? 'Toevoegen…' : 'Behandeling toevoegen'}
       </button>
     </form>
-  );
-}
-
-function AnnouncementSection() {
-  const [enabled, setEnabled] = useState(false);
-  const [text, setText] = useState('');
-  const [status, setStatus] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    supabase
-      .from('site_settings')
-      .select('*')
-      .in('key', ['announcement_enabled', 'announcement_text'])
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          setStatus('Instellingen laden mislukt.');
-          return;
-        }
-        for (const row of data ?? []) {
-          if (row.key === 'announcement_enabled') setEnabled(row.value === 'true');
-          if (row.key === 'announcement_text') setText(row.value);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  async function handleSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const cleanText = text.trim();
-    if (enabled && !cleanText) {
-      setStatus('Vul een tekst in om de banner te tonen.');
-      return;
-    }
-
-    setSaving(true);
-    setStatus(null);
-    const { error } = await supabase.from('site_settings').upsert(
-      [
-        { key: 'announcement_enabled', value: String(enabled) },
-        { key: 'announcement_text', value: cleanText },
-      ],
-      { onConflict: 'key' },
-    );
-    setSaving(false);
-
-    setStatus(error ? 'Opslaan mislukt. Probeer opnieuw.' : 'Banner opgeslagen.');
-  }
-
-  return (
-    <section aria-labelledby="announcement-heading" className="space-y-4">
-      <h2 id="announcement-heading" className={SECTION_LABEL}>
-        Mededelingsbanner
-      </h2>
-
-      <form onSubmit={handleSave} className={`${CARD_CLASS} space-y-4`}>
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-primary">Banner tonen op de website</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            aria-label="Banner tonen op de website"
-            onClick={() => setEnabled((previous) => !previous)}
-            className={`relative inline-flex h-12 w-20 shrink-0 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
-              enabled ? 'bg-accent' : 'bg-taupe/60'
-            } ${FOCUS_RING}`}
-          >
-            <span
-              aria-hidden="true"
-              className={`h-10 w-10 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${
-                enabled ? 'translate-x-8' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </div>
-
-        <label className="block text-sm text-primary/80">
-          Tekst (max. 160 tekens)
-          <input
-            type="text"
-            maxLength={160}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="Bijvoorbeeld: Zomerverlof van 1 tot 15 augustus"
-            className={`mt-2 ${INPUT_CLASS}`}
-          />
-        </label>
-
-        {status && (
-          <p role="status" className="text-sm text-primary/80">
-            {status}
-          </p>
-        )}
-
-        <button type="submit" disabled={saving} className={`${BUTTON_PRIMARY} w-full`}>
-          {saving ? 'Opslaan…' : 'Banner opslaan'}
-        </button>
-      </form>
-    </section>
   );
 }
