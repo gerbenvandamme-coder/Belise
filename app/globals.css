@@ -122,19 +122,16 @@
     --slide-from: -1.25rem;
   }
 
-  /* Fotovenster: komt licht naar voren terwijl de achtergrond dimt. */
-  .lightbox-in {
-    animation: lightbox-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .lightbox-in::backdrop {
-    animation: swap-in 280ms ease-out both;
-  }
-
   /* Plaatshouders verschijnen pas na 150 ms, zodat een snel antwoord niet flitst. */
   .slot-skeleton {
     animation:
       swap-in 200ms ease-out 150ms both,
       slot-pulse 1.4s ease-in-out 350ms infinite alternate;
+  }
+
+  /* Vinkje bij een gekozen behandeling: springt kort op. */
+  .pop-in {
+    animation: pop-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
 
   /* Bevestiging: de cirkel landt, daarna wordt het vinkje getekend. */
@@ -167,9 +164,9 @@
   }
 }
 
-/* Op gsm en tablet staat het marmer stil: de beweging is er amper zichtbaar, maar laat het toestel
+/* Op gsm staat het marmer stil: de beweging is er amper zichtbaar, maar laat het toestel
    de volledige achtergrond en de wazige kopbalk blijven hertekenen. */
-@media (hover: none) {
+@media (hover: none) and (max-width: 767px) {
   .marble-drift,
   .marble-sheen {
     animation: none;
@@ -277,16 +274,15 @@
   }
 }
 
-@keyframes lightbox-in {
-  from {
-    opacity: 0;
-    scale: 0.97;
-  }
-}
-
 @keyframes slot-pulse {
   to {
     opacity: 0.45;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    scale: 0.5;
   }
 }
 

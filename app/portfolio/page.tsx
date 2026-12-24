@@ -39,7 +39,7 @@ export default async function PortfolioPage() {
             </>
           }
         >
-          <p>Tik op een foto om ze groot te zien. Met &quot;Boek iets als dit&quot; gaat ze als voorbeeld mee.</p>
+          <p>Veeg zijwaarts door recente resultaten en filter op stijl met de labels.</p>
         </PageHeader>
 
         <PortfolioGallery entries={entries} frames={frames} />
