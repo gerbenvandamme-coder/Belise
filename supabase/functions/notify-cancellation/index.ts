@@ -11,6 +11,8 @@
 //   SALON_NOTIFY_EMAIL    bv. lisevrijders@outlook.com
 // SUPABASE_URL en SUPABASE_ANON_KEY zet Supabase zelf.
 //
+// Vereist migratie 13 (20261224_beveiliging_en_rechten.sql); voer die eerst uit.
+//
 // Uitrollen: supabase functions deploy notify-cancellation
 // (of in het dashboard: Edge Functions → Deploy a new function → deze code plakken).
 
@@ -79,6 +81,17 @@ Deno.serve(async (req) => {
     return json({ error: 'not_cancelled' }, 409);
   }
 
+  // Hoogstens één bevestiging per herroeping: anders kan een klant de mailbox van de salon vullen.
+  const { data: claimed, error: claimError } = await supabase.rpc('claim_booking_mail', {
+    p_booking_id: bookingId,
+    p_kind: 'client_cancelled',
+  });
+  if (claimError) {
+    console.error('[notify-cancellation] claim', claimError.message);
+    return json({ error: 'claim' }, 500);
+  }
+  if (!claimed) return json({ ok: true, skipped: true });
+
   const { data: profile } = await supabase.from('client_own_profile').select('full_name, phone').maybeSingle();
 
   const treatments = (Array.isArray(booking.treatments) ? booking.treatments : []) as Treatment[];
@@ -106,11 +119,21 @@ Deno.serve(async (req) => {
 
   try {
     await sendMail(user.email, 'Bevestiging: je afspraak bij Belise is geannuleerd', clientHtml);
-    const salon = Deno.env.get('SALON_NOTIFY_EMAIL');
-    if (salon) await sendMail(salon, `Annulering: ${name} – ${when}`, salonHtml);
   } catch (error) {
     console.error('[notify-cancellation]', error);
     return json({ error: 'mail' }, 502);
+  }
+
+  await supabase.rpc('mark_booking_mail_sent', { p_booking_id: bookingId, p_kind: 'client_cancelled' });
+
+  // Melding naar de salon. Mislukt die, dan staat de annulering nog altijd in de agenda.
+  const salon = Deno.env.get('SALON_NOTIFY_EMAIL');
+  if (salon) {
+    try {
+      await sendMail(salon, `Annulering: ${name} – ${when}`, salonHtml);
+    } catch (error) {
+      console.error('[notify-cancellation] salon', error);
+    }
   }
 
   return json({ ok: true });

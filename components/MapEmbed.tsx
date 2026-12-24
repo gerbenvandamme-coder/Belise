@@ -42,7 +42,7 @@ export default function MapEmbed({ street, postalCity }: { street: string; posta
             >
               Kaart tonen
             </button>
-            <p className="mt-3 max-w-xs text-[11px] leading-relaxed text-primary/50">
+            <p className="mt-3 max-w-xs text-[11px] leading-relaxed text-primary/65">
               Door de kaart te laden maak je verbinding met Google. Pas dan worden er gegevens naar
               Google gestuurd.
             </p>

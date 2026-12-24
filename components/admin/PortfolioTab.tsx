@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Trash2, Upload, X } from 'lucide-react';
+import Switch from '@/components/admin/Switch';
+import { useToast } from '@/components/admin/Toast';
 import { supabase } from '@/lib/supabase';
 import { compressImage, hasTransparency } from '@/lib/supabaseStorage';
 import {
@@ -151,6 +153,7 @@ function ClientPicker({
 }
 
 export default function PortfolioTab() {
+  const toast = useToast();
   const [items, setItems] = useState<PortfolioItemRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -313,14 +316,15 @@ export default function PortfolioTab() {
     const { error: updateError } = await supabase.from('portfolio_items').update(patch).eq('id', id);
     setBusyId(null);
     if (updateError) {
-      setError(
+      toast(
         updateError.message.includes('toestemming')
           ? 'Deze klant gaf geen toestemming om foto\'s te delen. Pas dat eerst aan bij Klanten.'
-          : 'Wijziging mislukt.',
+          : 'Opslaan mislukt. Probeer opnieuw.',
+        { tone: 'error' },
       );
       return;
     }
-    setError(null);
+    toast('Opgeslagen.');
     setItems((current) =>
       (current ?? []).map((item) => (item.id === id ? { ...item, ...patch } : item)),
     );
@@ -333,9 +337,10 @@ export default function PortfolioTab() {
     setBusyId(null);
     setConfirmDelete(null);
     if (deleteError) {
-      setError('Verwijderen mislukt.');
+      toast('Verwijderen mislukt. Probeer opnieuw.', { tone: 'error' });
       return;
     }
+    toast('Foto verwijderd.');
     setItems((current) => (current ?? []).filter((entry) => entry.id !== item.id));
   }
 
@@ -343,47 +348,6 @@ export default function PortfolioTab() {
 
   return (
     <div className="space-y-8">
-      <section aria-labelledby="frames-heading" className="space-y-3">
-        <h2 id="frames-heading" className={SECTION_LABEL}>
-          Weergave op de website
-        </h2>
-        <div className={`${CARD_CLASS} space-y-1`}>
-          <p className="pb-2 text-sm leading-relaxed text-primary/70">
-            Kies per categorie of de foto&apos;s in een kader staan. Zonder kader komen uitgeknipte
-            PNG&apos;s vrij op de pagina te staan; gewone foto&apos;s krijgen enkel afgeronde hoeken.
-          </p>
-          {PORTFOLIO_CATEGORIES.map((category) => (
-            <div
-              key={category.id}
-              className="flex items-center justify-between gap-3 border-t border-taupe/30 py-3"
-            >
-              <span className="font-medium text-primary">{category.title}: kader tonen</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={frames[category.id]}
-                aria-label={`Kader tonen bij ${category.title.toLowerCase()}`}
-                onClick={() => void setFrame(category.id, !frames[category.id])}
-                className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${FOCUS_RING} ${
-                  frames[category.id] ? 'bg-accent' : 'bg-taupe/60'
-                }`}
-              >
-                <span
-                  className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${
-                    frames[category.id] ? 'translate-x-6' : ''
-                  }`}
-                />
-              </button>
-            </div>
-          ))}
-          {framesStatus && (
-            <p role="status" className="pt-2 text-sm text-primary/80">
-              {framesStatus}
-            </p>
-          )}
-        </div>
-      </section>
-
       <section aria-labelledby="upload-heading" className="space-y-3">
         <h2 id="upload-heading" className={SECTION_LABEL}>
           Foto toevoegen
@@ -455,7 +419,7 @@ export default function PortfolioTab() {
             Tags
             <TagEditor tags={newTags} suggestions={allTags} onChange={setNewTags} disabled={uploading} />
           </div>
-          <p className="text-xs leading-relaxed text-primary/55">
+          <p className="text-xs leading-relaxed text-primary/70">
             Koppel de foto aan de klant, zodat je altijd ziet of ze gedeeld mag worden. Zonder
             toestemming blijft de foto verborgen. Gezichten liefst niet herkenbaar.
           </p>
@@ -498,10 +462,10 @@ export default function PortfolioTab() {
         )}
         {items === null && !error && <p className="text-sm text-primary/70">Laden…</p>}
         {items !== null && shown.length === 0 && (
-          <p className="text-sm text-primary/70">Nog geen foto&apos;s in deze categorie.</p>
+          <p className="text-sm text-primary/70">{filter === 'all' ? 'Nog geen foto\'s in het portfolio.' : 'Nog geen foto\'s in deze categorie.'}</p>
         )}
 
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2">
           {shown.map((item) => (
             <li key={item.id} className={`${CARD_CLASS} space-y-3`}>
               <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-canvas">
@@ -598,6 +562,36 @@ export default function PortfolioTab() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="frames-heading" className="space-y-3">
+        <h2 id="frames-heading" className={SECTION_LABEL}>
+          Weergave op de website
+        </h2>
+        <div className={`${CARD_CLASS} space-y-1`}>
+          <p className="pb-2 text-sm leading-relaxed text-primary/70">
+            Kies per categorie of de foto&apos;s in een kader staan. Zonder kader komen uitgeknipte
+            PNG&apos;s vrij op de pagina te staan; gewone foto&apos;s krijgen enkel afgeronde hoeken.
+          </p>
+          {PORTFOLIO_CATEGORIES.map((category) => (
+            <div
+              key={category.id}
+              className="flex items-center justify-between gap-3 border-t border-taupe/30 py-3"
+            >
+              <span className="font-medium text-primary">{category.title}: kader tonen</span>
+              <Switch
+                checked={frames[category.id]}
+                label={`Kader tonen bij ${category.title.toLowerCase()}`}
+                onChange={() => void setFrame(category.id, !frames[category.id])}
+              />
+            </div>
+          ))}
+          {framesStatus && (
+            <p role="status" className="pt-2 text-sm text-primary/80">
+              {framesStatus}
+            </p>
+          )}
+        </div>
       </section>
     </div>
   );

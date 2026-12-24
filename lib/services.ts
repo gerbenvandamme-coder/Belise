@@ -78,16 +78,17 @@ export function rowsToCategories(rows: readonly ServiceRow[]): TreatmentCategory
   }));
 }
 
-/** Haalt de tarieven op. Geeft de vaste prijslijst terug bij een fout of een lege tabel. */
+/**
+ * Haalt de tarieven op. Geeft de vaste prijslijst terug bij een fout of een lege tabel.
+ * Staan alle behandelingen verborgen, dan blijft de lijst leeg: dat is een keuze van de eigenares.
+ */
 export async function fetchTreatmentCategories(
   client: SupabaseClient<Database>,
 ): Promise<readonly TreatmentCategory[]> {
   try {
     const { data, error } = await client.from('services').select('*');
     if (error || !data || data.length === 0) return TREATMENT_CATEGORIES;
-    const categories = rowsToCategories(data as ServiceRow[]);
-    const total = categories.reduce((sum, category) => sum + category.treatments.length, 0);
-    return total > 0 ? categories : TREATMENT_CATEGORIES;
+    return rowsToCategories(data as ServiceRow[]);
   } catch {
     return TREATMENT_CATEGORIES;
   }

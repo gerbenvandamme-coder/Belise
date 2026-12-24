@@ -48,14 +48,15 @@ export default function PrivacyPage() {
       <LegalSection title="2. Welke gegevens en waarom?">
         <ul>
           <li>
-            <strong className="font-medium text-primary">Account</strong>: naam, e-mailadres en
-            telefoonnummer. Nodig om je afspraken te beheren en je te contacteren over je afspraak
+            <strong className="font-medium text-primary">Account</strong>: naam, e-mailadres en,
+            als je het invult, telefoonnummer. We bewaren ook wanneer je de voorwaarden aanvaardde. Nodig om je afspraken te beheren en je te contacteren over je afspraak
             (uitvoering van de overeenkomst, art. 6.1.b AVG).
           </li>
           <li>
             <strong className="font-medium text-primary">Afspraken</strong>: gekozen
-            behandelingen, datum en uur, prijs en je opmerkingen (art. 6.1.b
-            AVG).
+            behandelingen, datum en uur, prijs, je opmerkingen en je verzoek om de behandeling binnen
+            de herroepingstermijn uit te voeren (art. 6.1.b AVG). Zet geen gezondheidsinformatie in
+            je opmerkingen; daarvoor dient het veld allergieën in je account.
           </li>
           <li>
             <strong className="font-medium text-primary">Allergieën</strong>: enkel als je ze zelf
@@ -80,12 +81,25 @@ export default function PrivacyPage() {
             (gerechtvaardigd belang, art. 6.1.f AVG). Je kunt deze notities opvragen.
           </li>
           <li>
+            <strong className="font-medium text-primary">No-shows</strong>: hoe vaak je zonder
+            verwittigen niet kwam, en of online boeken voor jou uitstaat. Zo beperkt Belise verloren
+            uren (gerechtvaardigd belang, art. 6.1.f AVG). Belise beslist daar altijd zelf over,
+            nooit een computer. Ben je het er niet mee eens, laat het dan weten.
+          </li>
+          <li>
+            <strong className="font-medium text-primary">Berichten</strong>: wat je ons stuurt via
+            e-mail, WhatsApp of Instagram, om je te antwoorden (art. 6.1.b of 6.1.f AVG).
+          </li>
+          <li>
             <strong className="font-medium text-primary">Technische gegevens</strong>: je IP-adres
             wordt kort verwerkt door onze hosting en beveiliging, om de site veilig en bereikbaar te
             houden (gerechtvaardigd belang, art. 6.1.f AVG).
           </li>
         </ul>
-        <p>We verkopen je gegevens nooit en gebruiken ze niet voor reclame van derden.</p>
+        <p>
+          Zonder je naam en e-mailadres kun je niet online boeken. Al de rest is vrijwillig. We
+          verkopen je gegevens nooit en gebruiken ze niet voor reclame van derden.
+        </p>
       </LegalSection>
 
       <LegalSection title="3. Wie verwerkt je gegevens voor ons?">
@@ -107,6 +121,16 @@ export default function PrivacyPage() {
             van je browser naar Supabase.
           </li>
           <li>
+            <strong className="font-medium text-primary">De ontwikkelaar van de website</strong>: kan
+            bij technisch onderhoud gegevens zien, enkel in opdracht van Belise.
+          </li>
+          <li>
+            <strong className="font-medium text-primary">WhatsApp, Instagram en Outlook</strong>:
+            neem je zo contact op, dan verwerken Meta (WhatsApp en Instagram) of Microsoft (Outlook)
+            je bericht ook volgens hun eigen privacybeleid. Meldingen over nieuwe afspraken en
+            annuleringen komen ook in de mailbox van Belise bij Outlook toe.
+          </li>
+          <li>
             <strong className="font-medium text-primary">Google Maps</strong>: de kaart op de
             contactpagina laadt pas nadat je op &quot;Kaart tonen&quot; klikt. Vanaf dan maakt je
             browser verbinding met Google, dat je IP-adres en toestelgegevens kan verwerken volgens
@@ -116,9 +140,9 @@ export default function PrivacyPage() {
         <p>
           Met Supabase, Resend en Netlify geldt een verwerkersovereenkomst (art. 28 AVG). Als gegevens buiten de
           Europese Economische Ruimte kunnen worden geraadpleegd, bijvoorbeeld voor technische
-          ondersteuning door een Amerikaans moederbedrijf, gebeurt dat op basis van het EU-VS Data
-          Privacy Framework of de standaardcontractbepalingen van de Europese Commissie (art. 45-46
-          AVG).
+          ondersteuning, gebeurt dat bij Resend en Netlify op basis van het EU-VS Data Privacy
+          Framework (art. 45 AVG) en bij Supabase op basis van de standaardcontractbepalingen van de
+          Europese Commissie (art. 46 AVG).
         </p>
       </LegalSection>
 
@@ -153,7 +177,9 @@ export default function PrivacyPage() {
           <Link href="/account/mijn-afspraken" className="text-accent-dark underline underline-offset-4">
             Mijn afspraken
           </Link>
-          , of vragen dat Belise al je gegevens wist. Voor de andere rechten mail je naar <Fill>{legal.email}</Fill>. We antwoorden binnen
+          , of vragen dat Belise al je gegevens wist. Verwijder je zelf je account, dan annuleren we
+          je geplande afspraken en halen we gekoppelde foto&apos;s uit het portfolio. Van vroegere
+          afspraken blijven enkel datum, behandeling en prijs over, zonder je naam. Voor de andere rechten mail je naar <Fill>{legal.email}</Fill>. We antwoorden binnen
           een maand.
         </p>
         <p>
@@ -165,9 +191,19 @@ export default function PrivacyPage() {
       <LegalSection title="6. Cookies en lokale opslag">
         <p>
           We gebruiken geen advertentie- of analysecookies. Je browser bewaart enkel wat nodig is om
-          de site te laten werken: je login-sessie en, tijdelijk, je gekozen afspraak
-          terwijl je inlogt. Daarvoor is geen toestemming nodig.
+          de site te laten werken. Daarvoor is geen toestemming nodig (art. 10/2 van de wet van 30
+          juli 2018).
         </p>
+        <ul>
+          <li>
+            Je login-sessie (naam begint met &quot;sb-&quot;): zodat je ingelogd blijft, tot je
+            uitlogt of de sessie vervalt.
+          </li>
+          <li>
+            Je gekozen behandelingen en je afspraak in opmaak: tot je het tabblad sluit. De afspraak
+            in opmaak vervalt na een uur.
+          </li>
+        </ul>
       </LegalSection>
 
       <LegalSection title="7. Wijzigingen">

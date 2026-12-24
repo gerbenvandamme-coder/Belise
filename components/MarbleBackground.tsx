@@ -40,6 +40,8 @@ export default function MarbleBackground() {
           className="h-full w-full object-cover"
         />
       </picture>
+      {/* Waas over de steen, zodat tekst leesbaar blijft waar een ader erachter loopt. */}
+      <div className="absolute inset-0 bg-canvas/45" />
       <div className="marble-sheen absolute inset-y-0 -left-1/2 hidden w-[200%] md:block" />
     </div>
   );

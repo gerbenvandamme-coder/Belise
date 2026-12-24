@@ -32,7 +32,7 @@ function shortestOffset(itemIndex: number, activeIndex: number, n: number) {
   return distance;
 }
 
-/** Coverflow: de actieve foto vooraan, buren kleiner en vervaagd. Met of zonder kader. */
+/** Coverflow: de actieve foto vooraan, buren kleiner en lichter (geen blur: die hertekent elke foto per frame). Met of zonder kader. */
 function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed: boolean }) {
   const count = items.length;
   // Bij weinig foto's zou de foto die rondloopt zichtbaar door het midden schuiven.
@@ -94,7 +94,7 @@ function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed:
   const pad = (value: number) => String(value).padStart(2, '0');
 
   return (
-    <div>
+    <div className="swap-in">
       <div
         ref={stageRef}
         role="region"
@@ -120,12 +120,11 @@ function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed:
             const near = Math.abs(distance) === 1;
             const visible = Math.abs(distance) <= 1;
             const pose = isActive
-              ? { x: 0, scale: 1, opacity: 1, filter: 'blur(0px)' }
+              ? { x: 0, scale: 1, opacity: 1 }
               : {
                   x: distance * step,
                   scale: near ? (desktop ? 0.78 : 0.7) : 0.6,
                   opacity: near ? (desktop ? 0.5 : 0.3) : 0,
-                  filter: `blur(${near ? (desktop ? 1 : 2) : 4}px)`,
                 };
 
             return (
@@ -209,10 +208,12 @@ function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed:
       </div>
 
       <div className="mt-8 flex flex-col items-center gap-3 text-center">
-        <p aria-live="polite" className="text-[12px] font-medium tabular-nums tracking-[0.2em] text-primary/50">
+        <p aria-live="polite" className="text-[12px] font-medium tabular-nums tracking-[0.2em] text-primary/65">
           {pad(mod(index, count) + 1)} — {pad(count)}
         </p>
-        <p className="font-serif text-2xl text-stone-900">{active.title}</p>
+        <p key={active.id} className="swap-in font-serif text-2xl text-stone-900">
+          {active.title}
+        </p>
         {active.tags.length > 0 && (
           <ul className="flex flex-wrap justify-center gap-1.5">
             {active.tags.map((tag) => (

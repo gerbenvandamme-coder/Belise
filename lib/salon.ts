@@ -47,7 +47,7 @@ export const SALON = {
     vatStatus: 'BE 1002.326.338, vrijgesteld van btw (bijzondere vrijstellingsregeling kleine ondernemingen, art. 56bis WBTW)',
     email: CONTACT.email,
     phone: CONTACT.phone,
-    lastUpdated: '22 december 2026',
+    lastUpdated: '24 december 2026',
   },
 } as const;
 

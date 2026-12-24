@@ -88,6 +88,8 @@ export default function BookingCalendar({
     return new Date(base.getFullYear(), base.getMonth(), 1);
   });
 
+  const [slideClass, setSlideClass] = useState('');
+
   const cells = useMemo(() => buildMonthGrid(visibleMonth), [visibleMonth]);
   const selectedKey = selectedDate ? toDateKey(selectedDate) : null;
   const canGoBack = visibleMonth > currentMonthStart;
@@ -96,6 +98,7 @@ export default function BookingCalendar({
   const title = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
 
   const shiftMonth = (delta: number) => {
+    setSlideClass(delta > 0 ? 'month-next' : 'month-prev');
     setVisibleMonth(
       (previous) => new Date(previous.getFullYear(), previous.getMonth() + delta, 1),
     );
@@ -128,7 +131,7 @@ export default function BookingCalendar({
         </button>
       </div>
 
-      <div className="mt-6 grid grid-cols-7 gap-1 text-center text-xs font-medium uppercase tracking-[0.12em] text-primary/55">
+      <div className="mt-6 grid grid-cols-7 gap-1 text-center text-xs font-medium uppercase tracking-[0.12em] text-primary/65">
         {WEEKDAY_LABELS.map((label) => (
           <span key={label} aria-hidden="true">
             {label}
@@ -136,7 +139,7 @@ export default function BookingCalendar({
         ))}
       </div>
 
-      <div className="mt-2 grid grid-cols-7 gap-1">
+      <div key={toDateKey(visibleMonth)} className={`mt-2 grid grid-cols-7 gap-1 ${slideClass}`}>
         {cells.map((date, index) => {
           if (!date) return <span key={`blank-${index}`} aria-hidden="true" />;
 
@@ -153,7 +156,7 @@ export default function BookingCalendar({
         })}
       </div>
 
-      <p className="mt-6 flex items-center gap-2 text-xs text-primary/60">
+      <p className="mt-6 flex items-center gap-2 text-xs text-primary/70">
         <span aria-hidden="true" className="inline-block h-1 w-1 rounded-full bg-accent" />
         {loadError ?? 'Open dag. Alle andere dagen zijn gesloten.'}
       </p>
