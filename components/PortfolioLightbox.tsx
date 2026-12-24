@@ -32,12 +32,15 @@ export default function PortfolioLightbox({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
+    const opener = document.activeElement;
     if (!dialog.open) dialog.showModal();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = overflow;
       dialog.close();
+      // Terug naar de foto waarop getikt werd: het venster is dan al uit de pagina verdwenen.
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     };
   }, []);
 

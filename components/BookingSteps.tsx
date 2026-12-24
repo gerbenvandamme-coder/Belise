@@ -72,7 +72,7 @@ export function StepRecap({
       <button
         type="button"
         onClick={onEdit}
-        aria-label={`${label} wijzigen`}
+        aria-label={`Wijzig ${label.toLowerCase()}`}
         className={`-my-2 shrink-0 py-2 text-sm font-medium text-accent-dark underline underline-offset-4 ${FOCUS_RING}`}
       >
         Wijzig

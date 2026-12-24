@@ -29,7 +29,7 @@ const NAIL_SETS: readonly { title: string; tags: string[] }[] = [
 ];
 
 /** Volgorde waarin de vaste sets op de homepage komen: afwisselend van kleur en stijl. */
-const HOME_NAIL_ORDER = [16, 11, 15, 14, 1] as const;
+const HOME_NAIL_ORDER = [11, 16, 15, 1] as const;
 
 function toEntries(
   categoryId: PortfolioEntry['categoryId'],
@@ -63,13 +63,13 @@ export async function loadPortfolioEntries(
   ];
 }
 
-/** Zes foto's voor de homepage: vijf nagelsets en één haarstyling, aangevuld als er te weinig zijn. */
+/** Vijf foto's voor de homepage: vier nagelsets en één haarstyling, aangevuld als er te weinig zijn. */
 export function pickHomeWork(entries: readonly PortfolioEntry[]): PortfolioEntry[] {
   const nails = entries.filter((entry) => entry.categoryId === 'nails');
   const hair = entries.filter((entry) => entry.categoryId === 'hair');
   const builtIn = nails.length === NAIL_SETS.length && nails.every((entry) => entry.src.startsWith('/'));
-  const chosenNails = builtIn ? HOME_NAIL_ORDER.map((index) => nails[index]) : nails.slice(0, 5);
-  const picked = [...chosenNails, ...hair.slice(1, 2)];
+  const chosenNails = builtIn ? HOME_NAIL_ORDER.map((index) => nails[index]) : nails.slice(0, 4);
+  const picked = [...chosenNails.slice(0, 3), ...hair.slice(1, 2), ...chosenNails.slice(3)];
   const rest = entries.filter((entry) => !picked.includes(entry));
-  return [...picked, ...rest].slice(0, 6);
+  return [...picked, ...rest].slice(0, 5);
 }

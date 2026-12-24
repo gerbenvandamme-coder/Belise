@@ -170,13 +170,15 @@ function PickButton({ item, size = 'sm' }: { item: TreatmentItem; size?: 'sm' | 
       }
       onClick={() => selection.toggle(item.id)}
       className={`ease-luxe inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-medium transition-all duration-300 active:scale-95 motion-reduce:transition-none ${FOCUS} ${
-        large ? 'h-12 flex-1 px-6 text-[14px]' : 'h-9 px-3.5 text-[12px]'
+        large ? 'h-12 flex-1 px-6 text-[14px]' : 'h-11 w-11 text-[13px] sm:h-9 sm:w-auto sm:px-3.5'
       } ${
         picked
           ? 'bg-accent-soft text-accent-dark ring-1 ring-accent/40'
           : swap
             ? 'bg-card text-accent-dark ring-1 ring-accent/50 hover:bg-accent-soft'
-            : 'bg-accent text-white shadow-sm hover:bg-accent-dark'
+            : large
+              ? 'bg-accent text-white shadow-sm hover:bg-accent-dark'
+              : 'bg-card text-accent-dark ring-1 ring-taupe hover:bg-accent hover:text-white hover:ring-accent'
       }`}
     >
       <Icon size={large ? 16 : 14} aria-hidden="true" />
@@ -680,17 +682,19 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
       {/* Blijft onder de kopbalk staan: de lijst is lang, zeker op gsm. */}
       <nav
         aria-label="Categorieën"
-        className="sticky top-20 z-30 -mx-6 mt-8 flex gap-2 overflow-x-auto bg-canvas/95 px-6 py-3 lg:-mx-8 lg:px-8"
+        className="sticky top-20 z-30 mx-[calc(50%-50vw)] mt-8 bg-canvas/85 backdrop-blur-md"
       >
-        {categories.map((category) => (
-          <a
-            key={category.id}
-            href={`#${category.id}`}
-            className={`shrink-0 rounded-full border border-taupe/60 bg-card px-4 py-2.5 text-sm font-medium text-primary/80 transition-colors hover:border-accent/40 hover:text-accent-dark ${FOCUS}`}
-          >
-            {category.title}
-          </a>
-        ))}
+        <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-6 py-3 lg:px-8">
+          {categories.map((category) => (
+            <a
+              key={category.id}
+              href={`#${category.id}`}
+              className={`shrink-0 rounded-full border border-taupe/60 bg-card px-4 py-2.5 text-sm font-medium text-primary/80 transition-colors hover:border-accent/40 hover:text-accent-dark ${FOCUS}`}
+            >
+              {category.title}
+            </a>
+          ))}
+        </div>
       </nav>
 
       <div className="mt-8 space-y-16 lg:mt-10 lg:space-y-24">

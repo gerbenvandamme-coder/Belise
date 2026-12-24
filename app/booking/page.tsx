@@ -902,14 +902,14 @@ function BookingFlow() {
                       <span className="block text-sm font-medium">{treatment.title}</span>
                       <span
                         className={`mt-0.5 block text-xs ${
-                          selected ? 'text-white/80' : 'text-primary/65'
+                          selected ? 'text-white/90' : 'text-primary/65'
                         }`}
                       >
                         {treatment.group}
                       </span>
                       <span
                         className={`mt-1 inline-flex items-center gap-1.5 text-xs ${
-                          selected ? 'text-white/85' : 'text-primary/70'
+                          selected ? 'text-white/90' : 'text-primary/70'
                         }`}
                       >
                         <Clock size={12} aria-hidden="true" />
@@ -953,7 +953,7 @@ function BookingFlow() {
                           >
                             <span className="block font-medium">{LENGTH_LABELS[option]}</span>
                             <span
-                              className={`block text-xs ${chosen ? 'text-white/85' : 'text-primary/70'}`}
+                              className={`block text-xs ${chosen ? 'text-white/90' : 'text-primary/70'}`}
                             >
                               {formatPrice(getPriceEuro(treatment, option))}
                             </span>

@@ -22,14 +22,13 @@ const TEXT_LINK = `inline-flex items-center gap-2 py-2 text-[15px] font-medium t
 const WEEKDAY = new Intl.DateTimeFormat('nl-BE', { weekday: 'long', timeZone: 'UTC' });
 const DAY = new Intl.DateTimeFormat('nl-BE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-/** Plaats en achtergrond per tegel: één grote foto, daarrond vijf kleinere. */
+/** Plaats en achtergrond per tegel: één grote foto, daarnaast vier kleinere. */
 const WORK_TILES = [
   'col-span-2 row-span-2 bg-[#F1DADF]',
   'bg-[#EFE3D3]',
   'bg-[#F6EAE3]',
   'bg-[#F6EAE3]',
   'bg-[#7A4652]',
-  'col-span-2 bg-[#F3E9DC] lg:col-span-4 lg:hidden',
 ] as const;
 
 /** Recent werk op groot formaat. Elke foto opent groot in het portfolio. */
@@ -52,9 +51,7 @@ export function HomeWork({ entries }: { entries: readonly PortfolioEntry[] }) {
             <Link
               href={`/portfolio#foto-${encodeURIComponent(entry.id)}`}
               aria-label={`${entry.title} groot bekijken`}
-              className={`group relative block ${
-                index === WORK_TILES.length - 1 ? 'aspect-[2/1]' : 'aspect-square'
-              } rounded-[1.75rem] ${FOCUS} focus-visible:-outline-offset-4`}
+              className={`group relative block aspect-square rounded-[1.75rem] ${FOCUS} focus-visible:-outline-offset-4`}
             >
               <WorkPhoto
                 entry={entry}
