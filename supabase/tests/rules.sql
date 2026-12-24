@@ -91,6 +91,74 @@ update public.bookings set status = 'confirmed' where id = '10000000-0000-0000-0
 select tests.ok((select count(*) from public.portfolio_items) = 2, 'admin ziet ook verborgen foto''s');
 rollback;
 
+-- Salon plant zelf: inplannen, verplaatsen, uren blokkeren
+begin;
+select tests.login('a');
+select tests.fails('select public.admin_create_booking(null, ''X'', null, null, current_date + 10, ''10:00'', null, ''[{"id":"manicure"}]'', null)', 'Enkel de salon%', 'klant plant niet namens de salon');
+select tests.fails('select public.admin_free_slots(current_date + 10, 30)', 'Enkel de salon%', 'vrije uren van de salon enkel voor de salon');
+select tests.fails('select public.erase_old_guests()', 'Enkel de salon%', 'klant wist geen gasten');
+select tests.fails('select * from public.day_slots(current_date + 10, 30, null)', 'permission denied%', 'interne berekening is dicht');
+select tests.ok((select count(*) from public.time_blocks) = 0, 'klant ziet geen blokkades');
+select tests.fails('insert into public.time_blocks (specific_date, start_time, end_time) values (current_date, ''10:00'', ''11:00'')', '%row-level security%', 'klant blokkeert geen uren');
+select tests.login('admin');
+insert into public.time_blocks (specific_date, start_time, end_time, note) values (current_date + 10, '12:00', '13:00', 'privé');
+insert into public.time_blocks (day_of_week, start_time, end_time) values (extract(dow from current_date + 11)::int, '09:00', '10:00');
+select tests.fails('insert into public.time_blocks (start_time, end_time) values (''09:00'', ''10:00'')', '%time_blocks_when_chk%', 'blok heeft een dag nodig');
+select tests.login('anon');
+select tests.ok((select count(*) from public.get_available_slots(current_date + 10, 30) where slot_time > '11:30' and slot_time < '13:00') = 0, 'geblokkeerd uur is niet vrij');
+select tests.ok((select count(*) from public.get_available_slots(current_date + 10, 30) where slot_time in ('11:30', '13:00')) = 2, 'vlak voor en na een blok blijft vrij');
+select tests.ok((select min(slot_time) from public.get_available_slots(current_date + 11, 30)) = '10:00', 'wekelijks blok geldt');
+select tests.fails('select * from public.time_blocks', 'permission denied%', 'blokkades dicht voor bezoekers');
+select tests.login('a');
+select tests.fails('select tests.book(gen_random_uuid(), current_date + 10, ''12:15'')', 'SLOT_UNAVAILABLE', 'klant boekt niet in een blok');
+select tests.book('20000000-0000-0000-0000-000000000001', current_date + 10, '10:00');
+select tests.login('admin');
+select tests.fails('select public.admin_create_booking(null, ''Gast'', null, null, current_date + 10, ''10:15'', null, ''[{"id":"manicure"}]'', null)', 'SLOT_TAKEN', 'salon plant niet over een afspraak');
+select tests.fails('select public.admin_create_booking(null, '' '', null, null, current_date + 10, ''12:00'', null, ''[{"id":"manicure"}]'', null)', 'Kies een klant%', 'gast heeft een naam nodig');
+select tests.fails('select public.admin_create_booking(null, ''Gast'', null, null, current_date + 10, ''12:00'', null, ''[{"id":"brushing"}]'', null)', 'Kies een haarlengte%', 'haarlengte verplicht');
+select tests.fails('select public.admin_create_booking(null, ''Gast'', null, null, current_date + 10, ''23:45'', null, ''[{"id":"manicure"}]'', null)', 'Ongeldige duur%', 'niet over middernacht');
+create temp table gast on commit drop as select * from public.admin_create_booking(null, ' Gast ', '0470 00 00 00', 'Gast@Test.be', current_date + 10, '10:30', 45, '[{"id":"brushing","length":"long"}]', 'belde');
+select tests.ok((select status = 'confirmed' and guest_name = 'Gast' and guest_email = 'gast@test.be' and end_time = '11:15' and total_price = 40 from gast), 'gast ingepland, aansluitend zonder buffer en met eigen duur');
+select tests.ok(public.claim_booking_mail((select id from gast), 'confirmed'), 'bevestigingsmail voor gast');
+select tests.ok(not public.claim_booking_mail('20000000-0000-0000-0000-000000000001', 'moved'), 'geen verplaatsmail voor een aanvraag');
+select tests.fails(format('select public.admin_move_booking(%L, current_date + 10, ''09:45'', 30)', (select id from gast)), 'SLOT_TAKEN', 'niet verplaatsen over een afspraak');
+select tests.ok((select count(*) from public.admin_free_slots(current_date + 10, 30, (select id from gast)) where slot_time = '10:45') = 1, 'eigen uur telt niet als bezet bij verplaatsen');
+select tests.ok((public.admin_move_booking((select id from gast), current_date + 10, '10:45', 45)).start_time = '10:45', 'verplaatsen over het eigen uur');
+select tests.ok(public.claim_booking_mail((select id from gast), 'moved'), 'verplaatsmail mag');
+select public.mark_booking_mail_sent((select id from gast), 'moved');
+select tests.ok(not public.claim_booking_mail((select id from gast), 'moved'), 'verplaatsmail maar één keer');
+select public.admin_move_booking((select id from gast), current_date + 12, '10:00', 45);
+select tests.ok(public.claim_booking_mail((select id from gast), 'moved'), 'nieuwe verplaatsing geeft een nieuwe mail');
+select tests.ok((public.admin_move_booking('20000000-0000-0000-0000-000000000001', current_date + 13, '10:00', 30)).status = 'confirmed', 'verplaatsen bevestigt een aanvraag');
+select tests.fails('update public.bookings set booking_date = current_date + 12, start_time = ''10:15'' , end_time = ''10:45'' where id = ''20000000-0000-0000-0000-000000000001''', 'SLOT_TAKEN', 'ook rechtstreeks geen overlap');
+select tests.fails(format('select public.admin_erase_guest(%L)', (select id from gast)), 'GUEST_HAS_OPEN_BOOKING', 'geplande gast niet wissen');
+select tests.fails('update public.bookings set guest_name = ''x'' where id = ''20000000-0000-0000-0000-000000000001''', '%bookings_guest_chk%', 'klant of gast, niet allebei');
+update public.bookings set status = 'completed' where id = (select id from gast);
+select tests.fails(format('select public.admin_move_booking(%L, current_date + 14, ''10:00'', 45)', (select id from gast)), 'BOOKING_CHANGED', 'afgeronde afspraak niet verplaatsen');
+select tests.ok(public.erase_old_guests() = 0, 'recente gast blijft');
+update public.bookings set booking_date = current_date - 1200 where id = (select id from gast);
+select tests.ok(public.erase_old_guests() = 1, 'gast van meer dan 3 jaar geleden gewist');
+select tests.ok((select num_nonnulls(guest_name, guest_phone, guest_email, client_notes) = 0 from public.bookings where id = (select id from gast)), 'niets van de gast over');
+rollback;
+
+-- Behandelingen beheren
+begin;
+select tests.login('anon');
+select tests.ok((select count(*) from public.service_groups) = 6 and (select count(*) from public.service_rules) = 5, 'uitleg en regels leesbaar');
+select tests.fails('insert into public.service_rules (reason, service_ids) values (''x'', ''{a,b}'')', 'permission denied%', 'bezoeker wijzigt geen regels');
+select tests.login('a');
+select tests.fails('insert into public.service_rules (reason, service_ids) values (''x'', ''{a,b}'')', '%row-level security%', 'klant wijzigt geen regels');
+select tests.fails('select public.admin_reorder_services(''{manicure}'')', 'Enkel de salon%', 'klant wijzigt geen volgorde');
+select tests.fails('select public.admin_save_service_group(''nails'', ''Gelnagels'', ''X'', '''', null)', 'Enkel de salon%', 'klant wijzigt geen groep');
+select tests.login('admin');
+select public.admin_reorder_services('{manicure,snit}');
+select tests.ok((select sort_order from public.services where id = 'snit') = 2, 'volgorde bewaard');
+select tests.fails('select public.admin_save_service_group(''nails'', ''Gelnagels'', ''Manicure & Verwijderen'', '''', null)', 'GROUP_EXISTS', 'geen twee groepen samenvoegen per ongeluk');
+select public.admin_save_service_group('nails', 'Gelnagels', 'Gel', 'Nieuw', '{tip}');
+select tests.ok((select group_name from public.services where id = 'gelnagels-nieuwe-set') = 'Gel', 'groepsnaam past behandelingen aan');
+select tests.ok((select count(*) from public.service_groups where name in ('Gel', 'Gelnagels')) = 1, 'oude groepsnaam weg');
+rollback;
+
 -- Limieten
 begin;
 select tests.login('a');

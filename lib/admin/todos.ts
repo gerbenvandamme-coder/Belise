@@ -51,14 +51,14 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
       },
       {
         id: 'migraties',
-        title: 'Databasestructuur installeren (12 migraties)',
+        title: 'Databasestructuur installeren (alle migraties)',
         owner: 'ontwikkelaar',
         priority: 1,
         why: 'Maakt de tabellen, beveiligingsregels en opslagmappen aan.',
         steps: [
           'Supabase → SQL Editor, de bestanden uit supabase/migrations/ in deze volgorde uitvoeren:',
           '1 init_belise · 2 whitelist_availability · 3 whitelist_create_booking · 4 admin_services_site_settings',
-          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails · 12 avg_wissen_en_allergie · 13 beveiliging_en_rechten',
+          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails · 12 avg_wissen_en_allergie · 13 beveiliging_en_rechten · daarna de bestanden van 20261225 en als laatste 20261226_salon_plant_zelf',
           'Voer elk bestand één keer uit. Nummer 4 later opnieuw uitvoeren zet verwijderde behandelingen terug; nummer 5, 6 of 10 zet oudere regels terug.',
         ],
         where: 'Supabase → SQL Editor',
@@ -114,7 +114,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         why: 'Klanten krijgen een mail bij boeken, bevestigen en annuleren; de salon krijgt een melding bij een aanvraag of herroeping. De bevestiging op een duurzame drager is verplicht (art. VI.46 en VI.61/2 WER).',
         steps: [
           'Supabase → Edge Functions → Secrets: RESEND_API_KEY, MAIL_FROM ("Belise <no-reply@belise.be>"), SALON_NOTIFY_EMAIL en SITE_URL (https://www.belise.be).',
-          'Functies notify-booking en notify-cancellation uitrollen (code in supabase/functions/).',
+          'Functies notify-booking en notify-cancellation uitrollen (code in supabase/functions/). Opnieuw uitrollen na elke wijziging in die mappen.',
           'Testen: als testklant boeken, als beheerder bevestigen, als testklant herroepen; telkens de mails nakijken.',
         ],
         where: 'Supabase → Edge Functions',
@@ -194,10 +194,10 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         title: 'Korte uitleg per behandeling',
         owner: 'eigenares',
         priority: 1,
-        why: 'Op /behandelingen staat nu een algemene concepttekst per groep en per behandeling (in het infovenster). Die moet nagelezen en in jouw woorden aangepast worden; het staat in lib/treatmentInfo.ts.',
+        why: 'Op /behandelingen staat nu een algemene concepttekst per groep en per behandeling (in het infovenster). Lees ze na en zet ze in jouw woorden: in het beheer onder Behandelingen & prijzen, via "Uitleg en tips" bij een groep en "Aanpassen" bij een behandeling.',
         steps: [
           'Gelnagels: wat is het, hoe lang houdt het, wanneer bijwerken?',
-                    'Manicure & verwijderen: wat zit er in een manicure?',
+          'Manicure & verwijderen: wat zit er in een manicure?',
           'Ontharing: welke wax gebruik je, hoe lang blijft het glad, nazorg?',
           'Snit & kleuring / mèches / balayage: verschil tussen mèches en balayage, wat is "deels"?',
           'Brushing: wat bepaalt kort/midden/lang?',
