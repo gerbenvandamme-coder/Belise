@@ -3,20 +3,27 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Check, Clock, Loader2, X } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Loader2, Plus, X } from 'lucide-react';
 import BookingCalendar from '@/components/BookingCalendar';
+import { StepIndicator, StepRecap, type BookingStep } from '@/components/BookingSteps';
 import PageHeader from '@/components/PageHeader';
+import PhotoConsentCheckbox from '@/components/PhotoConsentCheckbox';
 import PhotoDropzone from '@/components/PhotoDropzone';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
 import { describeDesign } from '@/lib/bookings/design';
 import type { NailDesign } from '@/lib/bookings/types';
+import {
+  clearInspiration,
+  fetchInspirationFile,
+  loadInspiration,
+} from '@/lib/inspirationHandoff';
 import { clearNailDesign, loadNailDesign } from '@/lib/nailDesignHandoff';
 import { clearPendingBooking, loadPendingBooking, savePendingBooking } from '@/lib/pendingBooking';
-import { toDateKey } from '@/lib/schedule';
+import { parseDateKey, toDateKey } from '@/lib/schedule';
 import { supabase } from '@/lib/supabase';
 import { removeBookingReferences, uploadBookingReference } from '@/lib/supabaseStorage';
 import { useTreatmentCategories } from '@/lib/useTreatmentCategories';
-import { conflictReason, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
+import { conflictReason, rulesOf, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
 import { loadOpenDays, NO_OPEN_DAYS, type OpenDays } from '@/lib/whitelist';
 import {
   LENGTH_LABELS,
@@ -101,7 +108,7 @@ const STATIC_BOOKABLE_BY_ID = buildBookableIndex(TREATMENT_CATEGORIES);
 
 type FormValues = {
   clientNotes: string;
-  /** Toestemming om foto's van het resultaat op Instagram te delen. Standaard uit. */
+  /** Toestemming om foto's van het resultaat te delen. Standaard uit; de database zet ze in het profiel. */
   photoSocialConsent: boolean;
   /** Uitdrukkelijk verzoek om uitvoering binnen de herroepingstermijn (art. VI.49 WER). */
   earlyPerformanceConsent: boolean;
@@ -110,7 +117,7 @@ type FormValues = {
 const EMPTY_FORM: FormValues = { clientNotes: '', photoSocialConsent: false, earlyPerformanceConsent: false };
 const FALLBACK_ERROR = 'Er ging iets mis. Probeer het later opnieuw.';
 
-const SECTION_HEADING = 'font-serif text-2xl font-normal text-primary';
+const SECTION_HEADING = 'outline-none font-serif text-2xl font-normal text-primary';
 const INPUT_CLASS =
   'mt-2 w-full rounded-2xl border border-taupe/50 bg-canvas px-4 py-3 text-sm text-primary placeholder:text-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 const FOCUS_RING =
@@ -182,14 +189,6 @@ function isLengthOption(value: string): value is LengthOption {
   return Object.prototype.hasOwnProperty.call(LENGTH_LABELS, value);
 }
 
-/** 'YYYY-MM-DD' naar een lokale datum, of null bij een ongeldige waarde. */
-function parseDateKey(key: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
-  if (!match) return null;
-  const parsed = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
 /** Telt minuten op bij 'HH:MM'. Geeft null als de eindtijd niet meer op dezelfde dag valt. */
 function addMinutesToTime(time: string, minutes: number): string | null {
   const match = /^(\d{1,2}):(\d{2})/.exec(time);
@@ -208,7 +207,21 @@ function scrollToSection(id: string) {
     ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
 
+/** Op een groot scherm (Tailwind lg) staan alle stappen onder elkaar. */
+const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+
+/** ?dag=JJJJ-MM-DD, vanaf de vrije dagen op de homepage. Een dag in het verleden telt niet. */
+function getInitialDate(param: string | null): Date | null {
+  const parsed = param ? parseDateKey(param) : null;
+  return parsed && toDateKey(parsed) >= toDateKey(new Date()) ? parsed : null;
+}
+
+const toStep = (param: string | null): BookingStep | null =>
+  param === '1' ? 1 : param === '2' ? 2 : param === '3' ? 3 : null;
+
 type BookingSummaryProps = {
+  /** Stap die op gsm in beeld is. */
+  step: BookingStep;
   selected: readonly PricedTreatment[];
   totalDurationMinutes: number;
   totalPriceEuro: number;
@@ -216,27 +229,31 @@ type BookingSummaryProps = {
   lengthMissing: boolean;
   /** Gekozen dag en uur, bv. 'dinsdag 29 december om 10:30'. */
   moment: string | null;
+  hasDate: boolean;
   onRemove: (id: string) => void;
   onNext: () => void;
 };
 
 function BookingSummary({
+  step,
   selected,
   totalDurationMinutes,
   totalPriceEuro,
   serviceTooLong,
   lengthMissing,
   moment,
+  hasDate,
   onRemove,
   onNext,
 }: BookingSummaryProps) {
   const hasSelection = selected.length > 0;
+  const onMobile = hasSelection && step < 3;
 
   return (
     <aside
       aria-labelledby="booking-summary-heading"
       className={`fixed inset-x-0 bottom-0 z-40 border-t border-taupe/40 bg-card/95 px-6 py-3 shadow-[0_-12px_30px_-18px_rgba(28,25,23,0.35)] backdrop-blur lg:sticky lg:top-24 lg:z-auto lg:block lg:self-start lg:rounded-3xl lg:border lg:p-6 lg:shadow-luxe ${
-        hasSelection ? '' : 'hidden'
+        onMobile ? '' : 'hidden'
       }`}
     >
       <h2
@@ -247,11 +264,11 @@ function BookingSummary({
       </h2>
 
       {hasSelection ? (
-        <ul className="mt-3 flex max-h-32 flex-wrap gap-2 overflow-y-auto lg:max-h-none lg:flex-col lg:flex-nowrap lg:overflow-visible">
+        <ul className="mt-3 hidden flex-col gap-2 lg:flex">
           {selected.map((treatment) => (
             <li
               key={treatment.id}
-              className="flex items-center justify-between gap-2 rounded-full bg-accent-soft py-1.5 pl-3 pr-1.5 text-xs text-primary lg:rounded-xl lg:bg-canvas lg:py-2 lg:pl-3 lg:pr-2 lg:text-sm"
+              className="flex items-center justify-between gap-2 rounded-xl bg-canvas py-2 pl-3 pr-2 text-sm text-primary"
             >
               <span className="min-w-0 truncate">{getTreatmentLabel(treatment)}</span>
               <button
@@ -269,8 +286,17 @@ function BookingSummary({
         <p className="mt-3 text-sm text-primary/70">Nog geen behandeling gekozen.</p>
       )}
 
-      <div className="mt-4 flex items-center justify-between gap-4 lg:mt-5 lg:flex-col lg:items-stretch">
-        <dl className="flex gap-4 text-sm lg:flex-col lg:gap-2">
+      <div className="flex items-center justify-between gap-4 lg:mt-5 lg:flex-col lg:items-stretch">
+        {/* Op gsm één compacte regel; de details staan in de stap zelf. */}
+        <p className="min-w-0 text-sm text-primary/75 lg:hidden">
+          <span className="block font-medium text-primary">
+            {step === 2 && moment
+              ? moment
+              : `${selected.length} behandeling${selected.length === 1 ? '' : 'en'}`}
+          </span>
+          {totalDurationMinutes} min, {formatPrice(totalPriceEuro)}
+        </p>
+        <dl className="hidden flex-col gap-2 text-sm lg:flex">
           <div className="flex items-baseline gap-2">
             <dt className="text-primary/70">Duur</dt>
             <dd className="whitespace-nowrap font-medium text-primary">{totalDurationMinutes} min</dd>
@@ -280,7 +306,7 @@ function BookingSummary({
             <dd className="font-serif text-lg text-primary">{formatPrice(totalPriceEuro)}</dd>
           </div>
           {moment && (
-            <div className="hidden items-baseline gap-2 lg:flex">
+            <div className="flex items-baseline gap-2">
               <dt className="text-primary/70">Wanneer</dt>
               <dd className="font-medium text-primary">{moment}</dd>
             </div>
@@ -293,7 +319,8 @@ function BookingSummary({
           disabled={!hasSelection || serviceTooLong || lengthMissing}
           className={`inline-flex shrink-0 items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-medium text-white shadow-sm transition-colors duration-200 hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-accent/40 motion-reduce:transition-none ${FOCUS_RING}`}
         >
-          {moment ? 'Naar afronden' : 'Kies een moment'}
+          <span className="lg:hidden">{step === 1 ? 'Kies een moment' : moment ? 'Verder' : hasDate ? 'Kies een uur' : 'Kies een dag'}</span>
+          <span className="hidden lg:inline">{moment ? 'Naar afronden' : 'Kies een moment'}</span>
         </button>
       </div>
 
@@ -318,6 +345,7 @@ function BookingFlow() {
   const { categories: allCategories, loaded: categoriesLoaded } = useTreatmentCategories();
   const categories = useMemo(() => visibleCategories(allCategories), [allCategories]);
   const bookableById = useMemo(() => buildBookableIndex(categories), [categories]);
+  const rules = useMemo(() => rulesOf(bookableById.values()), [bookableById]);
   const [initial] = useState(() =>
     getInitialSelection(searchParams.get('category'), searchParams.get('item')),
   );
@@ -325,10 +353,10 @@ function BookingFlow() {
   const [activeCategoryId, setActiveCategoryId] = useState<TreatmentCategoryId>(
     initial.categoryId,
   );
-  const [selectedIds, setSelectedIds] = useState<string[]>(() => sanitizeSelection(initial.treatmentIds));
+  const [selectedIds, setSelectedIds] = useState<string[]>(initial.treatmentIds);
   const [replacedNotice, setReplacedNotice] = useState<string | null>(null);
   const [lengthById, setLengthById] = useState<Partial<Record<string, LengthOption>>>({});
-  const [date, setDate] = useState<Date | null>(null);
+  const [date, setDate] = useState<Date | null>(() => getInitialDate(searchParams.get('dag')));
   const [time, setTime] = useState<string | null>(null);
   const [form, setForm] = useState<FormValues>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
@@ -370,6 +398,30 @@ function BookingFlow() {
   }
   const [nowPhoto, setNowPhoto] = useState<File | null>(null);
   const [inspirationPhoto, setInspirationPhoto] = useState<File | null>(null);
+  /** Titel van de portfoliofoto die via "Boek iets als dit" meegaat. */
+  const [inspirationTitle, setInspirationTitle] = useState<string | null>(null);
+  useEffect(() => {
+    const inspiration = loadInspiration();
+    if (!inspiration) return;
+    let cancelled = false;
+    void fetchInspirationFile(inspiration).then((file) => {
+      if (cancelled || !file) return;
+      setInspirationPhoto((current) => current ?? file);
+      setInspirationTitle(inspiration.title);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function changeInspirationPhoto(file: File | null) {
+    setInspirationPhoto(file);
+    setInspirationTitle(null);
+    clearInspiration();
+  }
+
+  // Een net bezet uur mag niet opnieuw aangeboden worden: haal de vrije uren dan opnieuw op.
+  const [slotsVersion, setSlotsVersion] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -394,9 +446,11 @@ function BookingFlow() {
 
   // Na de magic link komt de klant terug met ?resume=1. Dan zetten we de bewaarde keuze terug.
   const resumeRequested = searchParams.get('resume') === '1';
+  const [resumeChecked, setResumeChecked] = useState(false);
   useEffect(() => {
     // Wacht op de actuele tarieven, zodat een bewaarde keuze niet wegvalt.
     if (!resumeRequested || !categoriesLoaded) return;
+    setResumeChecked(true);
     const pending = loadPendingBooking();
     if (!pending) return;
 
@@ -407,7 +461,7 @@ function BookingFlow() {
     }
     const firstTreatment = ids[0] ? bookableById.get(ids[0]) : undefined;
 
-    setSelectedIds(sanitizeSelection(ids));
+    setSelectedIds(sanitizeSelection(ids, rules));
     setLengthById(lengths);
     if (firstTreatment) setActiveCategoryId(firstTreatment.categoryId);
     setDate(parseDateKey(pending.dateKey));
@@ -418,7 +472,7 @@ function BookingFlow() {
       earlyPerformanceConsent: false,
     });
     setResumed(true);
-  }, [resumeRequested, categoriesLoaded, bookableById]);
+  }, [resumeRequested, categoriesLoaded, bookableById, rules]);
 
   // Behandelingen die de salon zelf toevoegde, staan niet in de vaste lijst. Die uit de URL
   // kiezen we voor zodra de actuele tarieven geladen zijn.
@@ -432,13 +486,14 @@ function BookingFlow() {
       .split(',')
       .map((id) => id.trim())
       .filter((id) => !STATIC_BOOKABLE_BY_ID.has(id) && bookableById.has(id));
+    // Ook zonder nieuwe behandelingen: de combinatieregels van de salon kennen we nu pas.
+    setSelectedIds((previous) => sanitizeSelection([...previous, ...added], rules));
     if (added.length === 0) return;
-    setSelectedIds((previous) => sanitizeSelection([...previous, ...added]));
     setTime(null);
     if (initial.treatmentIds.length === 0) {
       setActiveCategoryId(bookableById.get(added[0])?.categoryId ?? DEFAULT_CATEGORY_ID);
     }
-  }, [categoriesLoaded, bookableById, itemParam, resumeRequested, initial]);
+  }, [categoriesLoaded, bookableById, rules, itemParam, resumeRequested, initial]);
 
   const activeCategory = categories.find((category) => category.id === activeCategoryId);
 
@@ -478,6 +533,63 @@ function BookingFlow() {
     authChecked &&
     !submitting;
 
+  // Stappen op gsm. De stap staat in de URL, zodat de terugknop naar de vorige stap gaat.
+  const reachableStep: BookingStep = !hasSelection || lengthMissing || serviceTooLong ? 1 : date && time ? 3 : 2;
+  const stepParam = toStep(searchParams.get('stap'));
+  // Wie van /behandelingen komt, koos al; wie net inlogde, was al klaar.
+  const [startStep] = useState<BookingStep>(() =>
+    initial.treatmentIds.length > 0 &&
+    initial.treatmentIds.every((id) => {
+      const treatment = STATIC_BOOKABLE_BY_ID.get(id);
+      return treatment !== undefined && !hasLengthOptions(treatment);
+    })
+      ? 2
+      : 1,
+  );
+  const wantedStep = stepParam ?? (resumed ? 3 : startStep);
+  const step = Math.min(wantedStep, reachableStep) as BookingStep;
+
+  const writeStep = (next: BookingStep, mode: 'push' | 'replace') => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('stap', String(next));
+    const url = `${window.location.pathname}?${params}`;
+    if (mode === 'push') window.history.pushState(null, '', url);
+    else window.history.replaceState(null, '', url);
+  };
+
+  // Klopt de stap niet (meer) met de keuzes, zet dan de URL recht. Anders springt het scherm
+  // vanzelf verder zodra de klant iets kiest.
+  const stepReady = !resumeRequested || resumeChecked;
+  useEffect(() => {
+    if (stepReady && wantedStep !== step) writeStep(step, 'replace');
+  }, [stepReady, wantedStep, step]);
+
+  // Nieuwe stap op gsm: begin bovenaan en geef schermlezers de titel van de stap.
+  const shownStep = useRef(step);
+  // Vooruit komt de stap van rechts, terug van links. Leeg bij het eerste laden en op desktop.
+  const [stepMotion, setStepMotion] = useState('');
+  useLayoutEffect(() => {
+    if (shownStep.current === step) return;
+    const forward = step > shownStep.current;
+    shownStep.current = step;
+    if (isDesktop()) return;
+    setStepMotion(forward ? 'slide-next' : 'slide-prev');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.getElementById(`step-heading-${step}`)?.focus({ preventScroll: true });
+  }, [step]);
+
+  const goToStep = (next: BookingStep) => {
+    if (isDesktop()) scrollToSection(`step-${next}`);
+    else if (next !== step) writeStep(next, 'push');
+  };
+  const goNext = () => {
+    const desktop = isDesktop();
+    if (date && time && (desktop || step === 2)) goToStep(3);
+    else if (desktop || step === 1) goToStep(2);
+    else scrollToSection(date ? 'step-time' : 'step-2');
+  };
+  const stepClass = (own: BookingStep) => (step === own ? stepMotion : 'hidden lg:block');
+
   const moment = date && time ? `${MOMENT_FORMAT.format(date)} om ${time}` : null;
   // Zegt wat er nog ontbreekt, zodat een grijze knop nooit onverklaard blijft.
   const missingStep = !hasSelection
@@ -495,12 +607,12 @@ function BookingFlow() {
   // Elke wijziging in de selectie verandert de duur, dus het gekozen tijdslot vervalt.
   // Overlappende pakketten (bv. twee nagelsets) kunnen niet samen: de nieuwe keuze vervangt de oude.
   const toggleTreatment = (id: string) => {
-    const result = toggleWithRules(selectedIds, id);
+    const result = toggleWithRules(selectedIds, id, rules);
     setSelectedIds(result.next);
     if (result.replaced.length > 0) {
       const names = result.replaced.map((other) => bookableById.get(other)?.title ?? other).join(' en ');
       setReplacedNotice(
-        `${names} vervangen door ${bookableById.get(id)?.title ?? id}. ${conflictReason(id, result.replaced[0]) ?? ''}`.trim(),
+        `${names} vervangen door ${bookableById.get(id)?.title ?? id}. ${conflictReason(id, result.replaced[0], rules) ?? ''}`.trim(),
       );
     } else {
       setReplacedNotice(null);
@@ -517,6 +629,13 @@ function BookingFlow() {
   const selectDate = (next: Date) => {
     setDate(next);
     setTime(null);
+    // Op gsm staan de uren onder de kalender, vaak net buiten beeld.
+    if (!isDesktop()) window.setTimeout(() => scrollToSection('step-time'), 60);
+  };
+
+  const selectTime = (next: string) => {
+    setTime(next);
+    setError(null);
   };
 
   const updateField = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {
@@ -619,7 +738,11 @@ function BookingFlow() {
         void removeBookingReferences([referenceNowPath, inspirationPath]);
         const { message, slotLost } = readBookingError(rpcError);
         // Is het tijdslot weg, dan kiest de klant opnieuw een tijd.
-        if (slotLost) setTime(null);
+        if (slotLost) {
+          setTime(null);
+          setSlotsVersion((version) => version + 1);
+          if (isDesktop()) scrollToSection('step-time');
+        }
         setError(message);
         return;
       }
@@ -632,6 +755,7 @@ function BookingFlow() {
 
       clearPendingBooking();
       clearNailDesign();
+      clearInspiration();
       setConfirmationEmail(user.email ?? 'je account');
     } catch {
       setError('Geen verbinding met de server. Probeer het opnieuw.');
@@ -688,19 +812,38 @@ function BookingFlow() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-44 pt-12 lg:pb-24 lg:pt-16">
-      <PageHeader eyebrow="Afspraak maken" title="Boek je behandeling">
-        <p>Kies een behandeling, een dag en een uur. Belise bevestigt je aanvraag via e-mail.</p>
-      </PageHeader>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-36 pt-8 lg:pb-24 lg:pt-16">
+      <div className={step === 1 ? '' : 'sr-only lg:not-sr-only'}>
+        <PageHeader eyebrow="Afspraak maken" title="Boek je behandeling">
+          <p>Kies een behandeling, een dag en een uur. Belise bevestigt je aanvraag via e-mail.</p>
+        </PageHeader>
+      </div>
+
+      <div className={step === 1 ? 'mt-8 lg:hidden' : 'lg:hidden'}>
+        <StepIndicator current={step} reachable={reachableStep} onSelect={goToStep} />
+        {step > 1 && (
+          <div className="mt-2">
+            <StepRecap
+              label="Behandeling"
+              value={selectedTreatments.map(getTreatmentLabel).join(', ')}
+              detail={`${totalDurationMinutes} min, ${formatPrice(totalPriceEuro)}`}
+              onEdit={() => goToStep(1)}
+            />
+            {step === 3 && moment && (
+              <StepRecap label="Moment" value={moment} onEdit={() => goToStep(2)} />
+            )}
+          </div>
+        )}
+      </div>
 
       <form
         onSubmit={handleSubmit}
-        className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
+        className="mt-8 grid gap-12 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
       >
-        <div className="min-w-0 space-y-12">
-          <section aria-labelledby="step-service">
-            <h2 id="step-service" className={SECTION_HEADING}>
-              1. Behandelingen
+        <div className="min-w-0 lg:space-y-14">
+          <section id="step-1" aria-labelledby="step-heading-1" className={`scroll-mt-28 ${stepClass(1)}`}>
+            <h2 id="step-heading-1" tabIndex={-1} className={SECTION_HEADING}>
+              <span className="hidden lg:inline">1. </span>Kies je behandeling
             </h2>
 
             <div
@@ -765,14 +908,14 @@ function BookingFlow() {
                       <span className="block text-sm font-medium">{treatment.title}</span>
                       <span
                         className={`mt-0.5 block text-xs ${
-                          selected ? 'text-white/80' : 'text-primary/65'
+                          selected ? 'text-white/90' : 'text-primary/65'
                         }`}
                       >
                         {treatment.group}
                       </span>
                       <span
                         className={`mt-1 inline-flex items-center gap-1.5 text-xs ${
-                          selected ? 'text-white/85' : 'text-primary/70'
+                          selected ? 'text-white/90' : 'text-primary/70'
                         }`}
                       >
                         <Clock size={12} aria-hidden="true" />
@@ -816,7 +959,7 @@ function BookingFlow() {
                           >
                             <span className="block font-medium">{LENGTH_LABELS[option]}</span>
                             <span
-                              className={`block text-xs ${chosen ? 'text-white/85' : 'text-primary/70'}`}
+                              className={`block text-xs ${chosen ? 'text-white/90' : 'text-primary/70'}`}
                             >
                               {formatPrice(getPriceEuro(treatment, option))}
                             </span>
@@ -831,31 +974,37 @@ function BookingFlow() {
             </div>
           </section>
 
-          <section id="step-date" aria-labelledby="step-date-heading" className="scroll-mt-28">
-            <h2 id="step-date-heading" className={SECTION_HEADING}>
-              2. Dag
+          <section id="step-2" aria-labelledby="step-heading-2" className={`scroll-mt-28 ${stepClass(2)}`}>
+            <h2 id="step-heading-2" tabIndex={-1} className={SECTION_HEADING}>
+              <span className="hidden lg:inline">2. </span>Kies een dag en uur
             </h2>
+            {error && !time && (
+              <p role="alert" className="mt-4 text-sm text-red-700">
+                {error}
+              </p>
+            )}
             <div className="mt-4">
               <BookingCalendar
+                // Na het inloggen opent de kalender op de maand van de bewaarde dag.
+                key={resumed ? 'hervat' : 'nieuw'}
                 selectedDate={date}
                 onSelectDate={selectDate}
                 openDays={openDays}
                 loadError={openDaysError}
               />
             </div>
-          </section>
 
-          <section id="step-time" aria-labelledby="step-time-heading" className="scroll-mt-28">
-            <h2 id="step-time-heading" className={SECTION_HEADING}>
-              3. Tijd
-            </h2>
+            <h3 id="step-time" className="mt-8 scroll-mt-28 text-base font-medium text-primary">
+              {date ? `Vrije uren op ${MOMENT_FORMAT.format(date)}` : 'Vrije uren'}
+            </h3>
             <div className="mt-4">
               {hasSelection ? (
                 <TimeSlotPicker
+                  key={slotsVersion}
                   date={date}
                   durationMinutes={totalDurationMinutes}
                   selectedTime={time}
-                  onSelectTime={setTime}
+                  onSelectTime={selectTime}
                 />
               ) : (
                 <p className="text-sm text-primary/70">Kies eerst een behandeling.</p>
@@ -863,14 +1012,18 @@ function BookingFlow() {
             </div>
           </section>
 
-          <section id="step-finish" aria-labelledby="step-details" className="scroll-mt-28 space-y-6">
-            <h2 id="step-details" className={SECTION_HEADING}>
-              4. Afronden
+          <section
+            id="step-3"
+            aria-labelledby="step-heading-3"
+            className={`scroll-mt-28 space-y-6 ${stepClass(3)}`}
+          >
+            <h2 id="step-heading-3" tabIndex={-1} className={SECTION_HEADING}>
+              <span className="hidden lg:inline">3. </span>Afronden
             </h2>
 
             {authChecked && !userId && (
               <p className="text-sm leading-relaxed text-primary/70">
-                Om te boeken log je in met een link in je mail, zonder wachtwoord. Je keuze blijft
+                Om te boeken log je in met een code uit je mail, zonder wachtwoord. Je keuze blijft
                 bewaard. Foto's voeg je toe nadat je bent ingelogd.
               </p>
             )}
@@ -944,39 +1097,57 @@ function BookingFlow() {
               </section>
             )}
 
+            {!userId && inspirationTitle && (
+              <p className="text-sm text-primary/70">
+                Je voorbeeld uit het portfolio, <span className="font-medium text-primary">{inspirationTitle}</span>,
+                gaat mee met je aanvraag.
+              </p>
+            )}
+
             {userId && (
-              <>
+              <details
+                className="faq-item group rounded-2xl border border-taupe/50 bg-card"
+                // Is er al een foto, dan staat het blok open zodat de klant ziet wat meegaat.
+                open={Boolean(nowPhoto || inspirationPhoto) || undefined}
+              >
+                <summary
+                  className={`flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden ${FOCUS_RING}`}
+                >
+                  Foto's toevoegen (optioneel)
+                  <Plus
+                    size={18}
+                    aria-hidden="true"
+                    className="shrink-0 text-accent-dark transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none"
+                  />
+                </summary>
+                <div className="space-y-6 px-5 pb-5 pt-1">
                 <PhotoDropzone
-                  label="Huidige situatie (optioneel)"
+                  label="Huidige situatie"
                   hint="Een foto van je huidige haar, nagels of huid. JPG, PNG of WebP, max. 15 MB."
                   file={nowPhoto}
                   onChange={setNowPhoto}
                   disabled={submitting}
                 />
                 <PhotoDropzone
-                  label="Inspiratie (optioneel)"
-                  hint="Een voorbeeld van de look die je wilt. JPG, PNG of WebP, max. 15 MB."
+                  label="Inspiratie"
+                  hint={
+                    inspirationTitle
+                      ? `Uit het portfolio: ${inspirationTitle}. Je kunt ze vervangen door een eigen foto.`
+                      : "Een voorbeeld van de look die je wilt. JPG, PNG of WebP, max. 15 MB."
+                  }
                   file={inspirationPhoto}
-                  onChange={setInspirationPhoto}
+                  onChange={changeInspirationPhoto}
                   disabled={submitting}
                 />
-              </>
+                </div>
+              </details>
             )}
 
-            <label className="flex items-start gap-3 text-sm leading-relaxed text-primary/80">
-              <input
-                name="photoSocialConsent"
-                type="checkbox"
-                checked={form.photoSocialConsent}
-                onChange={(event) => updateField('photoSocialConsent', event.target.checked)}
-                className={`mt-0.5 h-4 w-4 shrink-0 rounded border-taupe/60 accent-accent ${FOCUS_RING}`}
-              />
-              <span>
-                Ik geef toestemming om foto's van het resultaat van mijn behandeling te delen op de
-                Instagram van Belise. (optioneel, je kunt dit altijd intrekken met een bericht aan
-                de salon)
-              </span>
-            </label>
+            <PhotoConsentCheckbox
+              userId={userId}
+              checked={form.photoSocialConsent}
+              onChange={(checked) => updateField('photoSocialConsent', checked)}
+            />
 
             <label className="flex items-start gap-3 text-sm leading-relaxed text-primary/80">
               <input
@@ -999,17 +1170,24 @@ function BookingFlow() {
               </span>
             </label>
 
-            {error && (
+            {error && (time || !hasSelection) && (
               <p role="alert" className="text-sm text-red-700">
                 {error}
               </p>
             )}
 
             {moment && !missingStep && (
-              <p className="text-sm text-primary/75">
-                Je afspraak: <span className="font-medium text-primary">{moment}</span>, {totalDurationMinutes} min,{' '}
-                {formatPrice(totalPriceEuro)}.
-              </p>
+              <div className="flex items-end justify-between gap-6 border-t border-taupe/50 pt-5 text-sm text-primary/75">
+                <p>
+                  <span className="block font-medium text-primary">
+                    {selectedTreatments.map(getTreatmentLabel).join(', ')}
+                  </span>
+                  <span className="mt-0.5 block">
+                    {moment}, {totalDurationMinutes} min
+                  </span>
+                </p>
+                <p className="shrink-0 font-serif text-2xl leading-none text-primary">{formatPrice(totalPriceEuro)}</p>
+              </div>
             )}
             {missingStep && (
               <p id="booking-missing" className="text-sm text-accent-dark">
@@ -1042,6 +1220,7 @@ function BookingFlow() {
         </div>
 
         <BookingSummary
+          step={step}
           selected={selectedTreatments}
           totalDurationMinutes={totalDurationMinutes}
           totalPriceEuro={totalPriceEuro}
@@ -1049,16 +1228,22 @@ function BookingFlow() {
           lengthMissing={lengthMissing}
           onRemove={toggleTreatment}
           moment={moment}
-          onNext={() => scrollToSection(moment ? 'step-finish' : 'step-date')}
+          hasDate={date !== null}
+          onNext={goNext}
         />
       </form>
     </main>
   );
 }
 
+/** Houdt de voettekst buiten beeld tot het formulier er staat, zodat de pagina niet verspringt. */
+function BookingPlaceholder() {
+  return <main aria-busy="true" className="min-h-screen flex-1" />;
+}
+
 export default function BookingPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<BookingPlaceholder />}>
       <BookingFlow />
     </Suspense>
   );

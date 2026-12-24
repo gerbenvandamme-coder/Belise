@@ -2,14 +2,16 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Palette } from 'lucide-react';
 import { NAIL_DESIGNER_ENABLED } from '@/lib/features';
-import HomeCrossroads from '@/components/HomeCrossroads';
+import BeautyLacquer from '@/components/BeautyLacquer';
+import { HomeFreeDays, HomePrices, HomeVisit, HomeWork } from '@/components/HomeSections';
 import JsonLd from '@/components/JsonLd';
 import { pageSchema } from '@/lib/structuredData';
 import { SALON } from '@/lib/salon';
 import { SITE_DESCRIPTION } from '@/lib/site';
-import { TREATMENT_CATEGORIES, formatPrice, getStartingPrice, visibleCategories } from '@/lib/treatments';
+import { TREATMENT_CATEGORIES, visibleCategories } from '@/lib/treatments';
 import { fetchTreatmentCategories } from '@/lib/services';
-import { loadCutouts } from '@/lib/showcase';
+import { fetchNextFreeDays } from '@/lib/nextFreeDays';
+import { loadPortfolioEntries, pickHomeWork } from '@/lib/portfolioEntries';
 import { createPublicSupabase } from '@/lib/supabasePublic';
 import { fetchSiteContent } from '@/lib/siteContent';
 
@@ -21,10 +23,13 @@ const buttonBase =
 
 export default async function HomePage() {
   const client = createPublicSupabase();
-  const categories = visibleCategories(
-    client ? await fetchTreatmentCategories(client) : TREATMENT_CATEGORIES,
-  );
-  const site = await fetchSiteContent(client);
+  const [allCategories, site, work, freeDays] = await Promise.all([
+    client ? fetchTreatmentCategories(client) : TREATMENT_CATEGORIES,
+    fetchSiteContent(client),
+    loadPortfolioEntries(client).then(pickHomeWork),
+    fetchNextFreeDays(client, 4),
+  ]);
+  const categories = visibleCategories(allCategories);
   const remote = (src: string) => !src.startsWith('/');
 
   return (
@@ -55,7 +60,7 @@ export default async function HomePage() {
               draggable={false}
             />
             <span className="mt-3 block pl-[0.35em] text-[length:clamp(2rem,6vw,4.75rem)] font-normal italic leading-none tracking-[0.01em] text-accent">
-              Beauty
+              <BeautyLacquer />
             </span>
             <span className="sr-only"> – beautysalon in Opwijk voor nagels, ontharing en haarverzorging</span>
           </h1>
@@ -150,14 +155,10 @@ export default async function HomePage() {
 
       </section>
 
-      <HomeCrossroads
-        categories={categories.map((category) => ({
-          title: category.title,
-          fromPrice: formatPrice(getStartingPrice(category)),
-        }))}
-        cutouts={loadCutouts()}
-        ownerPhoto={site.aboutPhoto}
-      />
+      <HomeWork entries={work} />
+      <HomePrices categories={categories} />
+      <HomeFreeDays days={freeDays} />
+      <HomeVisit />
     </main>
   );
 }

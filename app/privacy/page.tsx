@@ -16,6 +16,10 @@ const TYPE = 'WebPage';
 export const metadata: Metadata = pageMetadata(PATH, TITLE, DESCRIPTION);
 
 const legal = SALON.legal;
+// Vercel zet VERCEL=1 tijdens de build. Zo noemt deze tekst altijd de host die de site echt toont.
+const HOST = process.env.VERCEL ? 'Vercel' : 'Netlify';
+// Botcontrole bij het inloggen staat enkel aan met een sitesleutel (zelfde regel als lib/captcha.ts).
+const USES_TURNSTILE = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 const isDraft = Object.values(legal).some((value) => value.startsWith('['));
 
 export default function PrivacyPage() {
@@ -59,6 +63,12 @@ export default function PrivacyPage() {
             je opmerkingen; daarvoor dient het veld allergieën in je account.
           </li>
           <li>
+            <strong className="font-medium text-primary">Afspraken zonder account</strong>: bel je of
+            stuur je een bericht, dan noteert Belise je naam, telefoonnummer, eventueel je
+            e-mailadres, de behandeling en je opmerkingen (art. 6.1.b AVG). Geef je een e-mailadres,
+            dan krijg je dezelfde mails over je afspraak.
+          </li>
+          <li>
             <strong className="font-medium text-primary">Allergieën</strong>: enkel als je ze zelf
             invult. Dit zijn gezondheidsgegevens. We bewaren ze alleen met je uitdrukkelijke
             toestemming (art. 9.2.a AVG), om je behandeling veilig te laten verlopen. Je kunt die
@@ -71,9 +81,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-medium text-primary">Foto&apos;s van het resultaat</strong>
-            {' '}(portfolio op de site en Instagram): enkel met je toestemming (art. 6.1.a AVG), die
-            we bij je klantgegevens noteren. Je kunt ze altijd intrekken; de foto wordt dan
-            offline gehaald.
+            {' '}(portfolio op de site en Instagram): enkel met je toestemming (art. 6.1.a AVG). We
+            bewaren wanneer je ze gaf of introk. Je kunt ze altijd zelf intrekken bij Mijn gegevens
+            in je account. Gekoppelde foto&apos;s gaan dan meteen uit het portfolio en Belise haalt
+            ze ook van Instagram.
           </li>
           <li>
             <strong className="font-medium text-primary">Salonnotities</strong>: bijvoorbeeld je
@@ -115,11 +126,29 @@ export default function PrivacyPage() {
             prijs). Je allergieën, opmerkingen en foto&apos;s staan nooit in die mails.
           </li>
           <li>
-            <strong className="font-medium text-primary">Netlify</strong>: hosting van de
-            website. Netlify ziet je IP-adres en de pagina&apos;s die je
+            <strong className="font-medium text-primary">{HOST}</strong>: hosting van de
+            website. {HOST} ziet je IP-adres en de pagina&apos;s die je
             opvraagt, maar niet je account-, afspraak- of gezondheidsgegevens: die gaan rechtstreeks
             van je browser naar Supabase.
           </li>
+          {USES_TURNSTILE && (
+            <li>
+              <strong className="font-medium text-primary">Cloudflare Turnstile</strong>: controleert
+              bij het inloggen of je geen robot bent, om misbruik en spam tegen te houden
+              (gerechtvaardigd belang, art. 6.1.f AVG). Je browser maakt dan verbinding met
+              Cloudflare, dat je IP-adres en technische gegevens van je browser ontvangt. Cloudflare
+              gebruikt die gegevens ook zelf om de controle te verbeteren, volgens het{' '}
+              <a
+                href="https://www.cloudflare.com/turnstile-privacy-policy/"
+                target="_blank"
+                rel="noopener"
+                className="text-accent-dark underline underline-offset-4"
+              >
+                eigen privacybeleid
+              </a>
+              .
+            </li>
+          )}
           <li>
             <strong className="font-medium text-primary">De ontwikkelaar van de website</strong>: kan
             bij technisch onderhoud gegevens zien, enkel in opdracht van Belise.
@@ -138,9 +167,9 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Met Supabase, Resend en Netlify geldt een verwerkersovereenkomst (art. 28 AVG). Als gegevens buiten de
+          Met Supabase, Resend{USES_TURNSTILE ? `, ${HOST} en Cloudflare` : ` en ${HOST}`} geldt een verwerkersovereenkomst (art. 28 AVG). Als gegevens buiten de
           Europese Economische Ruimte kunnen worden geraadpleegd, bijvoorbeeld voor technische
-          ondersteuning, gebeurt dat bij Resend en Netlify op basis van het EU-VS Data Privacy
+          ondersteuning, gebeurt dat bij Resend{USES_TURNSTILE ? `, ${HOST} en Cloudflare` : ` en ${HOST}`} op basis van het EU-VS Data Privacy
           Framework (art. 45 AVG) en bij Supabase op basis van de standaardcontractbepalingen van de
           Europese Commissie (art. 46 AVG).
         </p>
@@ -155,11 +184,16 @@ export default function PrivacyPage() {
           </li>
           <li>
             Afspraken, salonnotities en het aantal no-shows: tot 3 jaar na je laatste afspraak.
-            Daarna wissen we je account met alle gegevens automatisch.
+            Daarna wissen we je account met alle gegevens automatisch. Dat geldt ook voor afspraken
+            zonder account.
           </li>
           <li>
             Foto&apos;s bij een boeking: 12 maanden na de afspraak. Daarna worden ze automatisch
             verwijderd.
+          </li>
+          <li>
+            Back-ups van de database zijn versleuteld en bewaren we hoogstens 30 dagen. Wat je laat
+            wissen, verdwijnt dus uiterlijk na 30 dagen ook uit de back-ups.
           </li>
           <li>Gegevens die we wettelijk moeten bewaren (bv. facturen): zolang de wet dat vraagt.</li>
         </ul>
@@ -202,6 +236,14 @@ export default function PrivacyPage() {
           <li>
             Je gekozen behandelingen en je afspraak in opmaak: tot je het tabblad sluit. De afspraak
             in opmaak vervalt na een uur.
+          </li>
+          <li>
+            De portfoliofoto die je als voorbeeld koos: tot je geboekt hebt. Na 2 uur gebruiken we
+            die keuze niet meer.
+          </li>
+          <li>
+            Het e-mailadres waarmee je aan het inloggen bent: tot je ingelogd bent of het tabblad
+            sluit, en hoogstens een uur.
           </li>
         </ul>
       </LegalSection>

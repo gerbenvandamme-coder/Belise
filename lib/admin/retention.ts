@@ -8,7 +8,8 @@ import { toDateKey } from '@/lib/schedule';
 /**
  * Bewaartermijnen uit de privacyverklaring (26/11/2026):
  * - foto's bij een boeking: 12 maanden na de afspraak;
- * - account, afspraken, salonnotities en no-shows: 3 jaar na de laatste afspraak.
+ * - account, afspraken, salonnotities en no-shows: 3 jaar na de laatste afspraak;
+ * - klanten zonder account: naam, nummer, mailadres en opmerkingen, 3 jaar na de afspraak.
  *
  * De opkuis draait in de browser van de beheerder, met haar eigen rechten (RLS),
  * hoogstens één keer per dag wanneer /admin geopend wordt. Zo is er geen service-sleutel nodig.
@@ -115,6 +116,11 @@ export async function runRetentionCleanup(): Promise<RetentionResult> {
     offset += clients.length - erasedHere;
     if (clients.length < CLIENT_BATCH) break;
   }
+
+  // 3. Klanten zonder account die de salon zelf inplande.
+  const { data: guestsErased, error: guestError } = await supabase.rpc('erase_old_guests');
+  if (guestError) complete = false;
+  clientsErased += guestsErased ?? 0;
 
   if (complete) {
     await supabase

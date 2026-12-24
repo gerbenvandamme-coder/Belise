@@ -1,7 +1,10 @@
+import type { TreatmentItem } from '@/lib/treatments';
+
 /**
  * Behandelingen die niet samen in één afspraak kunnen, omdat het overlappende pakketten zijn.
  * Binnen één set kies je er hoogstens één. Kiest een klant een tweede, dan wordt de eerste vervangen.
  * Een behandeling mag in meerdere sets staan (bv. "Benen volledig").
+ * De eigenares beheert de regels in /admin (Behandelingen); CONFLICT_SETS is enkel de terugval.
  */
 export type ConflictSet = { id: string; reason: string; ids: readonly string[] };
 
@@ -41,10 +44,26 @@ export const CONFLICT_SETS: readonly ConflictSet[] = [
   },
 ];
 
+/** De regels die gelden voor deze prijslijst. Zonder regels uit de database: de vaste lijst. */
+export function rulesOf(items: Iterable<TreatmentItem>): readonly ConflictSet[] {
+  const sets = new Map<string, ConflictSet>();
+  let managed = false;
+  for (const item of items) {
+    if (!item.rules) continue;
+    managed = true;
+    for (const set of item.rules) sets.set(set.id, set);
+  }
+  return managed ? [...sets.values()] : CONFLICT_SETS;
+}
+
 /** Gekozen behandelingen die niet samen kunnen met `id`. */
-export function conflictsWith(id: string, selectedIds: readonly string[]): string[] {
+export function conflictsWith(
+  id: string,
+  selectedIds: readonly string[],
+  rules: readonly ConflictSet[],
+): string[] {
   const out = new Set<string>();
-  for (const set of CONFLICT_SETS) {
+  for (const set of rules) {
     if (!set.ids.includes(id)) continue;
     for (const other of selectedIds) {
       if (other !== id && set.ids.includes(other)) out.add(other);
@@ -54,8 +73,12 @@ export function conflictsWith(id: string, selectedIds: readonly string[]): strin
 }
 
 /** Reden waarom `id` niet samen kan met `otherId` (eerste passende set). */
-export function conflictReason(id: string, otherId: string): string | null {
-  return CONFLICT_SETS.find((set) => set.ids.includes(id) && set.ids.includes(otherId))?.reason ?? null;
+export function conflictReason(
+  id: string,
+  otherId: string,
+  rules: readonly ConflictSet[],
+): string | null {
+  return rules.find((set) => set.ids.includes(id) && set.ids.includes(otherId))?.reason ?? null;
 }
 
 /**
@@ -65,11 +88,12 @@ export function conflictReason(id: string, otherId: string): string | null {
 export function toggleWithRules(
   selectedIds: readonly string[],
   id: string,
+  rules: readonly ConflictSet[],
 ): { next: string[]; replaced: string[]; added: boolean } {
   if (selectedIds.includes(id)) {
     return { next: selectedIds.filter((other) => other !== id), replaced: [], added: false };
   }
-  const replaced = conflictsWith(id, selectedIds);
+  const replaced = conflictsWith(id, selectedIds, rules);
   return {
     next: [...selectedIds.filter((other) => !replaced.includes(other)), id],
     replaced,
@@ -78,6 +102,12 @@ export function toggleWithRules(
 }
 
 /** Maakt een (bv. uit de URL) ingelezen lijst geldig: bij botsingen wint de laatste. */
-export function sanitizeSelection(ids: readonly string[]): string[] {
-  return ids.reduce<string[]>((acc, id) => (acc.includes(id) ? acc : toggleWithRules(acc, id).next), []);
+export function sanitizeSelection(
+  ids: readonly string[],
+  rules: readonly ConflictSet[],
+): string[] {
+  return ids.reduce<string[]>(
+    (acc, id) => (acc.includes(id) ? acc : toggleWithRules(acc, id, rules).next),
+    [],
+  );
 }

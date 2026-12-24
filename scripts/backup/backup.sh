@@ -5,6 +5,7 @@
 #
 # Inhoud: alles in 'public' (klanten, afspraken, instellingen) en de accounts in 'auth'.
 # Niet inbegrepen: foto's in Storage en gekoppelde authenticator-apps.
+# Back-ups ouder dan 30 dagen in dezelfde map worden verwijderd, zoals in de privacyverklaring.
 set -euo pipefail
 : "${SUPABASE_DB_URL:?ontbreekt}" "${BACKUP_PASSPHRASE:?ontbreekt}"
 if ((${#BACKUP_PASSPHRASE} < 20)); then
@@ -35,4 +36,6 @@ for table in profiles bookings services; do
 done
 pg_restore --list "$work/check/auth.dump" | grep -q 'TABLE DATA auth users ' ||
   { echo "De accounts ontbreken in de back-up." >&2; exit 1; }
+psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "insert into public.system_log (kind) values ('backup')"
+find "$(dirname "$out")" -maxdepth 1 -name 'belise-*.tar.gpg' -mtime +30 -delete
 echo "$out"

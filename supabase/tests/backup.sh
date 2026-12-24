@@ -20,7 +20,10 @@ insert into public.bookings (client_id, treatments, booking_date, start_time, en
 update public.services set price_euro = 999 where id = 'manicure';
 SQL
 
+touch -d '40 days ago' "$out/belise-oud.tar.gpg"
 SUPABASE_DB_URL=$(url "$A") bash scripts/backup/backup.sh "$out" >/dev/null
+[[ ! -e "$out/belise-oud.tar.gpg" ]] || { echo "FOUT: oude back-up niet verwijderd"; exit 1; }
+[[ $(sql -d "$A" -tAc "select count(*) from public.system_log where kind = 'backup'") == 1 ]] || { echo "FOUT: back-up niet gemeld"; exit 1; }
 file=("$out"/*.gpg)
 if grep -q 'a@test' "${file[0]}"; then echo 'FOUT: back-up is leesbaar zonder sleutel'; exit 1; fi
 

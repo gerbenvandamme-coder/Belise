@@ -98,7 +98,7 @@ export default function BookingCalendar({
   const title = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
 
   const shiftMonth = (delta: number) => {
-    setSlideClass(delta > 0 ? 'month-next' : 'month-prev');
+    setSlideClass(delta > 0 ? 'slide-next' : 'slide-prev');
     setVisibleMonth(
       (previous) => new Date(previous.getFullYear(), previous.getMonth() + delta, 1),
     );

@@ -5,6 +5,10 @@ export const SIGNED_URL_TTL_SECONDS = 3600;
 
 const MAX_INPUT_BYTES = 15 * 1024 * 1024;
 const MAX_IMAGE_EDGE_PX = 1200;
+/** Portfoliofoto's staan hoogstens zo'n 320 px breed op het scherm; 1000 px blijft scherp op elke gsm. */
+export const PORTFOLIO_EDGE_PX = 1000;
+/** PNG (enkel in browsers zonder WebP-export, zoals Safari) is veel zwaarder: daarom kleiner. */
+const PNG_EDGE_PX = 800;
 const LOSSY_QUALITY = 0.85;
 const ACCEPTED_MIME_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -26,11 +30,11 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob | n
 }
 
 /**
- * Verkleint de afbeelding naar max. 1200px op de lange zijde en codeert die als WebP.
+ * Verkleint de afbeelding (standaard max. 1200px op de lange zijde) en codeert die als WebP.
  * Browsers die geen WebP kunnen schrijven, vallen terug op JPEG.
  * Alles gebeurt lokaal in de browser; het bestand verlaat het apparaat pas bij de upload.
  */
-export async function compressImage(file: File, options: { keepAlpha?: boolean } = {}): Promise<Blob> {
+export async function compressImage(file: File, options: { keepAlpha?: boolean; maxEdge?: number } = {}): Promise<Blob> {
   if (!ACCEPTED_MIME_TYPES.includes(file.type)) {
     throw new Error('Alleen JPEG, PNG of WebP zijn toegestaan.');
   }
@@ -46,16 +50,22 @@ export async function compressImage(file: File, options: { keepAlpha?: boolean }
       throw new Error('Afbeelding kon niet worden gelezen.');
     }
 
-    const scale = Math.min(1, MAX_IMAGE_EDGE_PX / longestEdge);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.naturalWidth * scale);
-    canvas.height = Math.round(image.naturalHeight * scale);
+    const draw = (maxEdge: number) => {
+      const scale = Math.min(1, maxEdge / longestEdge);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.naturalWidth * scale);
+      canvas.height = Math.round(image.naturalHeight * scale);
 
-    const context = canvas.getContext('2d');
-    if (!context) {
-      throw new Error('Afbeelding kon niet worden verwerkt.');
-    }
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const context = canvas.getContext('2d');
+      if (!context) {
+        throw new Error('Afbeelding kon niet worden verwerkt.');
+      }
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    };
+    const maxEdge = options.maxEdge ?? MAX_IMAGE_EDGE_PX;
+    const canvas = draw(maxEdge);
 
     const webp = await canvasToBlob(canvas, 'image/webp');
     if (webp && webp.type === 'image/webp') {
@@ -64,7 +74,7 @@ export async function compressImage(file: File, options: { keepAlpha?: boolean }
 
     // JPEG kent geen transparantie: bij een uitgeknipte foto wijken we uit naar PNG.
     if (options.keepAlpha) {
-      const png = await canvasToBlob(canvas, 'image/png');
+      const png = await canvasToBlob(draw(Math.min(maxEdge, PNG_EDGE_PX)), 'image/png');
       if (png && png.type === 'image/png') return png;
     }
 

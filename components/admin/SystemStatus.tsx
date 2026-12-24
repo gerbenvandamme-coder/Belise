@@ -6,8 +6,9 @@ import { CARD_CLASS } from '@/lib/admin/ui';
 import type { SystemLogRow } from '@/lib/database.types';
 
 const MOMENT = new Intl.DateTimeFormat('nl-BE', { dateStyle: 'long', timeStyle: 'short' });
-/** Beide taken lopen elke nacht. Na twee dagen stilte is er iets mis. */
-const MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
+/** Zo lang mag een taak stil blijven: de back-up is wekelijks, de controle loopt elke nacht. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_AGE_MS: Record<SystemLogRow['kind'], number> = { backup: 8 * DAY_MS, opruiming: 2 * DAY_MS };
 
 type Latest = Record<SystemLogRow['kind'], SystemLogRow | null>;
 
@@ -24,7 +25,7 @@ async function loadLatest(kind: SystemLogRow['kind']): Promise<SystemLogRow | nu
 }
 
 function Line({ label, row, detail }: { label: string; row: SystemLogRow | null; detail?: string }) {
-  const late = !row || Date.now() - new Date(row.ran_at).getTime() > MAX_AGE_MS;
+  const late = !row || Date.now() - new Date(row.ran_at).getTime() > MAX_AGE_MS[row.kind];
   return (
     <li className="py-3">
       <p className="text-sm font-medium text-primary">{label}</p>
@@ -48,7 +49,7 @@ function cleanupDetail(details: Record<string, number>): string {
   return `Over de bewaartermijn: ${details.photos_due ?? 0} foto's bij oude afspraken, ${details.orphan_photos ?? 0} foto's zonder afspraak, ${details.clients_due ?? 0} klanten en ${details.guests_due ?? 0} afspraken zonder account. Deze controle telt alleen en wist niets.`;
 }
 
-/** Toont of de nachtelijke back-up en de controle van de bewaartermijnen gelopen hebben. */
+/** Toont of de wekelijkse back-up en de controle van de bewaartermijnen gelopen hebben. */
 export default function SystemStatus() {
   const [latest, setLatest] = useState<Latest | null>(null);
   const [failed, setFailed] = useState(false);
