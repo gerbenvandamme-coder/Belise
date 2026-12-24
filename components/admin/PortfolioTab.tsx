@@ -5,7 +5,7 @@ import { Trash2, Upload, X } from 'lucide-react';
 import Switch from '@/components/admin/Switch';
 import { useToast } from '@/components/admin/Toast';
 import { supabase } from '@/lib/supabase';
-import { compressImage, hasTransparency } from '@/lib/supabaseStorage';
+import { PORTFOLIO_EDGE_PX, compressImage, hasTransparency } from '@/lib/supabaseStorage';
 import {
   NO_FRAMES,
   PORTFOLIO_BUCKET,
@@ -269,7 +269,7 @@ export default function PortfolioTab() {
     setUploading(true);
     setUploadStatus(null);
     try {
-      const blob = await compressImage(file, { keepAlpha: transparent });
+      const blob = await compressImage(file, { keepAlpha: transparent, maxEdge: PORTFOLIO_EDGE_PX });
       const extension = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
       const path = `${categoryId}/${crypto.randomUUID()}.${extension}`;
       const { error: storageError } = await supabase.storage
