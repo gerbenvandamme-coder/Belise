@@ -24,9 +24,11 @@ import {
   formatPrice,
   formatPriceRange,
   getDurationRange,
+  getMainTreatments,
   getPriceEuro,
   getPriceRange,
   getProcessingDurationMin,
+  getStartingPrice,
   getTotalDurationMin,
   hasLengthOptions,
   type TreatmentCategory,
@@ -216,7 +218,7 @@ function TreatmentRow({ item, onInfo }: { item: TreatmentItem; onInfo: () => voi
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-medium leading-snug text-stone-900">{item.title}</span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-primary/55">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-primary/65">
             <span className="inline-flex items-center gap-1">
               <Clock size={12} aria-hidden="true" />
               {formatDurationRange(duration.min, duration.max)}
@@ -281,7 +283,7 @@ function GroupPanel({
             />
             <span className="min-w-0">
               <span className="block font-serif text-xl leading-tight text-stone-900">{group.label}</span>
-              <span className="mt-0.5 block text-[12px] text-primary/55">
+              <span className="mt-0.5 block text-[12px] text-primary/65">
                 {group.items.length} behandeling{group.items.length === 1 ? '' : 'en'} ·{' '}
                 {formatPriceRange(range.min, range.max)}
               </span>
@@ -345,8 +347,8 @@ function CategoryCard({
   const [openGroup, setOpenGroup] = useState<string | null>(groups[0]?.label ?? null);
   const headingId = useId();
   const panelId = useId();
-  const range = rangeOf(category.treatments);
-  const duration = durationOf(category.treatments);
+  const main = getMainTreatments(category);
+  const duration = durationOf(main);
 
   return (
     <article
@@ -386,9 +388,6 @@ function CategoryCard({
           ) : (
             <span className="absolute inset-0 bg-gradient-to-br from-[#EBCFD4] via-[#F2E3DC] to-[#EEE2D2]" />
           )}
-          <span className="absolute left-4 top-4 rounded-full bg-gradient-to-br from-[#7A4652] to-[#A46F79] px-3 py-1 text-[11px] font-semibold tracking-[0.18em] text-canvas shadow-sm">
-            {String(index + 1).padStart(2, '0')}
-          </span>
         </span>
 
         <span className="relative -mt-10 flex min-w-0 flex-1 flex-col justify-between gap-5 p-6 sm:p-8 md:-ml-14 md:mt-0">
@@ -424,7 +423,7 @@ function CategoryCard({
 
           <span className="relative block">
             <span className="flex flex-wrap gap-1.5">
-              {groups.map((group) => (
+              {!single && groups.map((group) => (
                 <span
                   key={group.label}
                   className="rounded-full border border-taupe/50 bg-white/50 px-3 py-1 text-[12px] text-primary/75"
@@ -433,18 +432,18 @@ function CategoryCard({
                 </span>
               ))}
             </span>
-            <span className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-2">
+            <span className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-2 sm:gap-x-8">
               <span>
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-primary/50">Vanaf</span>
-                <span className="font-serif text-2xl leading-none text-primary">{formatPrice(range.min)}</span>
+                <span className="block text-[11px] uppercase tracking-[0.18em] text-primary/65">Vanaf</span>
+                <span className="font-serif text-2xl leading-none text-primary">{formatPrice(getStartingPrice(category))}</span>
               </span>
               <span>
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-primary/50">Duur</span>
+                <span className="block text-[11px] uppercase tracking-[0.18em] text-primary/65">Duur</span>
                 <span className="text-[14px] text-primary/75">{formatDurationRange(duration.min, duration.max)}</span>
               </span>
               <span>
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-primary/50">Aanbod</span>
-                <span className="text-[14px] text-primary/75">{category.treatments.length} behandelingen</span>
+                <span className="block text-[11px] uppercase tracking-[0.18em] text-primary/65">Aanbod</span>
+                <span className="text-[14px] text-primary/75">{main.length} behandelingen</span>
               </span>
             </span>
           </span>
@@ -619,7 +618,7 @@ function SelectionBar({ byId }: { byId: ReadonlyMap<string, TreatmentItem> }) {
                   {items.length}
                 </motion.span>
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-canvas/75">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-canvas/75">
                     Jouw afspraak
                   </span>
                   <span className="block truncate text-[14px]">
@@ -754,27 +753,27 @@ function DialogBody({
           <div className="mt-5 grid grid-cols-3 gap-2">
             {LENGTH_OPTIONS.map((length) => (
               <div key={length} className="rounded-2xl bg-canvas px-3 py-3 text-center ring-1 ring-taupe/30">
-                <p className="text-[10px] uppercase tracking-[0.16em] text-primary/55">{LENGTH_LABELS[length]}</p>
+                <p className="text-[11px] uppercase tracking-[0.16em] text-primary/65">{LENGTH_LABELS[length]}</p>
                 <p className="mt-1 font-serif text-xl text-stone-900">{formatPrice(getPriceEuro(item, length))}</p>
-                <p className="text-[11px] text-primary/55">{getTotalDurationMin(item, length)} min</p>
+                <p className="text-[11px] text-primary/65">{getTotalDurationMin(item, length)} min</p>
               </div>
             ))}
           </div>
         ) : (
           <div className="mt-5 flex items-center gap-6 rounded-2xl bg-canvas px-5 py-4 ring-1 ring-taupe/30">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.16em] text-primary/55">Prijs</p>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-primary/65">Prijs</p>
               <p className="font-serif text-2xl text-stone-900">{formatPriceRange(price.min, price.max)}</p>
             </div>
             <span aria-hidden="true" className="h-10 w-px bg-taupe/40" />
             <div>
-              <p className="text-[10px] uppercase tracking-[0.16em] text-primary/55">Duur</p>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-primary/65">Duur</p>
               <p className="text-[15px] text-primary">{getTotalDurationMin(item)} min</p>
             </div>
           </div>
         )}
         {processing > 0 && (
-          <p className="mt-2 text-[12px] text-primary/55">Inclusief inwerktijd van ongeveer {processing} minuten.</p>
+          <p className="mt-2 text-[12px] text-primary/65">Inclusief inwerktijd van ongeveer {processing} minuten.</p>
         )}
 
         {info && (
@@ -795,7 +794,7 @@ function DialogBody({
 
         <ConflictHint item={item} />
 
-        <p className="mt-5 text-[11px] leading-relaxed text-primary/45">
+        <p className="mt-5 text-[11px] leading-relaxed text-primary/65">
           Richtprijs. De definitieve prijs hangt af van lengte, design en een eventuele oude set.
         </p>
 

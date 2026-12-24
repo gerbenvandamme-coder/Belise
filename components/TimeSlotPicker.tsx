@@ -51,12 +51,12 @@ export default function TimeSlotPicker({
   }, [date, durationMinutes, requestKey]);
 
   if (!date) {
-    return <p className="text-sm text-primary/60">Kies eerst een dag.</p>;
+    return <p className="text-sm text-primary/70">Kies eerst een dag.</p>;
   }
 
   if (result?.key !== requestKey) {
     return (
-      <p role="status" className="text-sm text-primary/60">
+      <p role="status" className="text-sm text-primary/70">
         Beschikbare uren laden...
       </p>
     );
@@ -72,7 +72,7 @@ export default function TimeSlotPicker({
 
   if (result.slots.length === 0) {
     return (
-      <p className="text-sm text-primary/60">
+      <p className="text-sm text-primary/70">
         Geen vrije uren op deze dag voor deze behandeling. Kies een andere dag.
       </p>
     );

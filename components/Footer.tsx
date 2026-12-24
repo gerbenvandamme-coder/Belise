@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Clock, Instagram, MapPin } from 'lucide-react';
-import { SALON } from '@/lib/salon';
+import { CONTACT, SALON } from '@/lib/salon';
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -22,8 +22,7 @@ export default function Footer() {
             className="h-14 w-auto"
           />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-primary/70">
-            Beautysalon in Opwijk voor nagels, ontharing en haarverzorging, met aandacht voor elk
-            detail.
+            Beautysalon in Opwijk voor nagels, ontharing en haarverzorging.
           </p>
         </div>
 
@@ -54,6 +53,12 @@ export default function Footer() {
             <br />
             {SALON.address.postalCity}
           </address>
+          <a
+            href={`tel:+${CONTACT.phoneInternational}`}
+            className="mt-3 block w-fit text-sm font-medium text-accent-dark underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {CONTACT.phone}
+          </a>
 
           <a
             href={SALON.instagram.url}

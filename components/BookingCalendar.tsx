@@ -128,7 +128,7 @@ export default function BookingCalendar({
         </button>
       </div>
 
-      <div className="mt-6 grid grid-cols-7 gap-1 text-center text-xs font-medium uppercase tracking-[0.12em] text-primary/55">
+      <div className="mt-6 grid grid-cols-7 gap-1 text-center text-xs font-medium uppercase tracking-[0.12em] text-primary/65">
         {WEEKDAY_LABELS.map((label) => (
           <span key={label} aria-hidden="true">
             {label}
@@ -153,7 +153,7 @@ export default function BookingCalendar({
         })}
       </div>
 
-      <p className="mt-6 flex items-center gap-2 text-xs text-primary/60">
+      <p className="mt-6 flex items-center gap-2 text-xs text-primary/70">
         <span aria-hidden="true" className="inline-block h-1 w-1 rounded-full bg-accent" />
         {loadError ?? 'Open dag. Alle andere dagen zijn gesloten.'}
       </p>

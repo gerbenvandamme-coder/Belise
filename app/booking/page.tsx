@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, Clock, X } from 'lucide-react';
 import BookingCalendar from '@/components/BookingCalendar';
+import PageHeader from '@/components/PageHeader';
 import PhotoDropzone from '@/components/PhotoDropzone';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
 import { describeDesign } from '@/lib/bookings/design';
@@ -142,6 +143,8 @@ function getInitialSelection(
   return { categoryId: DEFAULT_CATEGORY_ID, treatmentIds: [] };
 }
 
+const MOMENT_FORMAT = new Intl.DateTimeFormat('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+
 const SLOT_UNAVAILABLE_CODE = 'SLOT_UNAVAILABLE';
 const SLOT_UNAVAILABLE_MESSAGE = 'Dit tijdslot is net bezet. Kies een andere tijd.';
 
@@ -211,6 +214,8 @@ type BookingSummaryProps = {
   totalPriceEuro: number;
   serviceTooLong: boolean;
   lengthMissing: boolean;
+  /** Gekozen dag en uur, bv. 'dinsdag 29 december om 10:30'. */
+  moment: string | null;
   onRemove: (id: string) => void;
   onNext: () => void;
 };
@@ -221,6 +226,7 @@ function BookingSummary({
   totalPriceEuro,
   serviceTooLong,
   lengthMissing,
+  moment,
   onRemove,
   onNext,
 }: BookingSummaryProps) {
@@ -229,13 +235,15 @@ function BookingSummary({
   return (
     <aside
       aria-labelledby="booking-summary-heading"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-taupe/40 bg-card/95 px-6 py-4 shadow-[0_-12px_30px_-18px_rgba(28,25,23,0.35)] backdrop-blur lg:sticky lg:top-24 lg:z-auto lg:rounded-3xl lg:border lg:p-6 lg:shadow-luxe"
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-taupe/40 bg-card/95 px-6 py-3 shadow-[0_-12px_30px_-18px_rgba(28,25,23,0.35)] backdrop-blur lg:sticky lg:top-24 lg:z-auto lg:block lg:self-start lg:rounded-3xl lg:border lg:p-6 lg:shadow-luxe ${
+        hasSelection ? '' : 'hidden'
+      }`}
     >
       <h2
         id="booking-summary-heading"
-        className="text-xs font-semibold uppercase tracking-[0.3em] text-accent-dark"
+        className="sr-only font-serif text-xl text-stone-900 lg:not-sr-only"
       >
-        Samenvatting
+        Jouw afspraak
       </h2>
 
       {hasSelection ? (
@@ -258,19 +266,25 @@ function BookingSummary({
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-primary/60">Nog geen behandeling gekozen.</p>
+        <p className="mt-3 text-sm text-primary/70">Nog geen behandeling gekozen.</p>
       )}
 
       <div className="mt-4 flex items-center justify-between gap-4 lg:mt-5 lg:flex-col lg:items-stretch">
         <dl className="flex gap-4 text-sm lg:flex-col lg:gap-2">
           <div className="flex items-baseline gap-2">
-            <dt className="text-primary/60">Duur</dt>
-            <dd className="font-medium text-primary">{totalDurationMinutes} min</dd>
+            <dt className="text-primary/70">Duur</dt>
+            <dd className="whitespace-nowrap font-medium text-primary">{totalDurationMinutes} min</dd>
           </div>
           <div className="flex items-baseline gap-2">
-            <dt className="text-primary/60">Totaal</dt>
+            <dt className="text-primary/70">Totaal</dt>
             <dd className="font-serif text-lg text-primary">{formatPrice(totalPriceEuro)}</dd>
           </div>
+          {moment && (
+            <div className="hidden items-baseline gap-2 lg:flex">
+              <dt className="text-primary/70">Wanneer</dt>
+              <dd className="font-medium text-primary">{moment}</dd>
+            </div>
+          )}
         </dl>
 
         <button
@@ -279,7 +293,7 @@ function BookingSummary({
           disabled={!hasSelection || serviceTooLong || lengthMissing}
           className={`inline-flex shrink-0 items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-medium text-white shadow-sm transition-colors duration-200 hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-accent/40 motion-reduce:transition-none ${FOCUS_RING}`}
         >
-          Tijdslot kiezen
+          {moment ? 'Naar afronden' : 'Kies een moment'}
         </button>
       </div>
 
@@ -443,6 +457,20 @@ function BookingFlow() {
     time !== null &&
     authChecked &&
     !submitting;
+
+  const moment = date && time ? `${MOMENT_FORMAT.format(date)} om ${time}` : null;
+  // Zegt wat er nog ontbreekt, zodat een grijze knop nooit onverklaard blijft.
+  const missingStep = !hasSelection
+    ? 'Kies eerst een behandeling.'
+    : lengthMissing
+      ? 'Kies nog een haarlengte bij je behandeling.'
+      : serviceTooLong
+        ? 'Deze combinatie is te lang voor één afspraak. Verwijder een behandeling.'
+        : !date
+          ? 'Kies nog een dag.'
+          : !time
+            ? 'Kies nog een uur.'
+            : null;
 
   // Elke wijziging in de selectie verandert de duur, dus het gekozen tijdslot vervalt.
   // Overlappende pakketten (bv. twee nagelsets) kunnen niet samen: de nieuwe keuze vervangt de oude.
@@ -616,27 +644,14 @@ function BookingFlow() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-16 pb-56 lg:py-24 lg:pb-24">
-      <Link
-        href="/"
-        className={`inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary/70 transition-colors hover:text-accent-dark ${FOCUS_RING}`}
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        Terug naar home
-      </Link>
-
-      <header className="mt-8 max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent-dark">
-          Afspraak maken
-        </p>
-        <h1 className="mt-4 font-serif text-4xl font-normal leading-[1.08] tracking-[-0.015em] text-primary sm:text-5xl">
-          Boek je behandeling
-        </h1>
-      </header>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-44 pt-12 lg:pb-24 lg:pt-16">
+      <PageHeader eyebrow="Afspraak maken" title="Boek je behandeling">
+        <p>Kies een behandeling, een dag en een uur. Belise bevestigt je aanvraag via e-mail.</p>
+      </PageHeader>
 
       <form
         onSubmit={handleSubmit}
-        className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
+        className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16"
       >
         <div className="min-w-0 space-y-12">
           <section aria-labelledby="step-service">
@@ -713,7 +728,7 @@ function BookingFlow() {
                       </span>
                       <span
                         className={`mt-1 inline-flex items-center gap-1.5 text-xs ${
-                          selected ? 'text-white/85' : 'text-primary/60'
+                          selected ? 'text-white/85' : 'text-primary/70'
                         }`}
                       >
                         <Clock size={12} aria-hidden="true" />
@@ -757,7 +772,7 @@ function BookingFlow() {
                           >
                             <span className="block font-medium">{LENGTH_LABELS[option]}</span>
                             <span
-                              className={`block text-xs ${chosen ? 'text-white/85' : 'text-primary/60'}`}
+                              className={`block text-xs ${chosen ? 'text-white/85' : 'text-primary/70'}`}
                             >
                               {formatPrice(getPriceEuro(treatment, option))}
                             </span>
@@ -799,12 +814,12 @@ function BookingFlow() {
                   onSelectTime={setTime}
                 />
               ) : (
-                <p className="text-sm text-primary/60">Kies eerst een behandeling.</p>
+                <p className="text-sm text-primary/70">Kies eerst een behandeling.</p>
               )}
             </div>
           </section>
 
-          <section aria-labelledby="step-details" className="space-y-6">
+          <section id="step-finish" aria-labelledby="step-details" className="scroll-mt-28 space-y-6">
             <h2 id="step-details" className={SECTION_HEADING}>
               4. Afronden
             </h2>
@@ -858,7 +873,7 @@ function BookingFlow() {
                     type="button"
                     onClick={removeNailDesign}
                     disabled={submitting}
-                    className={`shrink-0 text-xs text-primary/60 underline-offset-4 hover:text-accent-dark hover:underline ${FOCUS_RING}`}
+                    className={`shrink-0 text-xs text-primary/70 underline-offset-4 hover:text-accent-dark hover:underline ${FOCUS_RING}`}
                   >
                     Verwijderen
                   </button>
@@ -866,7 +881,7 @@ function BookingFlow() {
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                   {describeDesign(nailDesign).map(([label, value]) => (
                     <div key={label} className="contents">
-                      <dt className="text-primary/55">{label}</dt>
+                      <dt className="text-primary/65">{label}</dt>
                       <dd className="text-primary">{value}</dd>
                     </div>
                   ))}
@@ -934,8 +949,21 @@ function BookingFlow() {
               </p>
             )}
 
+            {moment && !missingStep && (
+              <p className="text-sm text-primary/75">
+                Je afspraak: <span className="font-medium text-primary">{moment}</span>, {totalDurationMinutes} min,{' '}
+                {formatPrice(totalPriceEuro)}.
+              </p>
+            )}
+            {missingStep && (
+              <p id="booking-missing" className="text-sm text-accent-dark">
+                {missingStep}
+              </p>
+            )}
+
             <button
               type="submit"
+              aria-describedby={missingStep ? 'booking-missing' : undefined}
               disabled={!canSubmit}
               className={`inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-accent/40 ${FOCUS_RING}`}
             >
@@ -946,7 +974,7 @@ function BookingFlow() {
                   : 'Inloggen om te boeken'}
             </button>
 
-            <p className="text-xs leading-relaxed text-primary/60">
+            <p className="text-xs leading-relaxed text-primary/70">
               Na het boeken staat je afspraak op "in afwachting". Je volgt hem onder Mijn afspraken
               in je account.
             </p>
@@ -960,7 +988,8 @@ function BookingFlow() {
           serviceTooLong={serviceTooLong}
           lengthMissing={lengthMissing}
           onRemove={toggleTreatment}
-          onNext={() => scrollToSection('step-date')}
+          moment={moment}
+          onNext={() => scrollToSection(moment ? 'step-finish' : 'step-date')}
         />
       </form>
     </main>

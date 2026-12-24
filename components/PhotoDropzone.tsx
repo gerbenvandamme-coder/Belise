@@ -82,7 +82,7 @@ export default function PhotoDropzone({
       <p id={labelId} className="text-sm font-medium text-primary">
         {label}
       </p>
-      <p id={hintId} className="mt-1 text-xs text-primary/60">
+      <p id={hintId} className="mt-1 text-xs text-primary/70">
         {hint}
       </p>
 
@@ -114,7 +114,7 @@ export default function PhotoDropzone({
           </div>
         ) : (
           <>
-            <p className="text-sm text-primary/70">Sleep een foto hierheen of kies er een.</p>
+            <p className="text-sm text-primary/70 [@media(pointer:coarse)]:hidden">Sleep een foto hierheen of kies er een.</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"

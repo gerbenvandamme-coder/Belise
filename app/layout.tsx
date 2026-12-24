@@ -78,7 +78,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <MarbleBackground />
         <AnnouncementBanner />
         <Navbar />
-        <div className="flex flex-1 flex-col">{children}</div>
+        <div className="flex flex-1 flex-col overflow-x-clip">{children}</div>
         <Footer />
       </body>
     </html>

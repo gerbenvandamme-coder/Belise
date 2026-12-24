@@ -4,7 +4,7 @@ import { pageMetadata } from '@/lib/seo';
 import { pageSchema } from '@/lib/structuredData';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, CalendarCheck, HeartHandshake, MapPin } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Ornament from '@/components/Ornament';
 import PageHeader from '@/components/PageHeader';
 import { SALON } from '@/lib/salon';
@@ -22,19 +22,16 @@ export const metadata: Metadata = pageMetadata(PATH, TITLE, DESCRIPTION);
 
 const PRINCIPLES = [
   {
-    icon: HeartHandshake,
-    title: 'Aandacht voor jou',
-    text: 'Elke behandeling wordt afgestemd op jouw stijl en je dagelijkse leven, niet op een vast stramien.',
+    title: 'Vooraf',
+    text: 'Je kiest online je behandeling en een vrij moment. Je kunt een foto van je huidige nagels of haar meesturen, en een voorbeeld van wat je wilt.',
   },
   {
-    icon: CalendarCheck,
-    title: 'Enkel op afspraak',
-    text: 'Je krijgt de tijd en de rust die bij de behandeling horen. Kijk online wanneer er plaats is.',
+    title: 'In de salon',
+    text: `Je komt langs in de ${SALON.address.street} in Opwijk. Enkel op afspraak, dus er is tijd om eerst te overleggen wat je wilt.`,
   },
   {
-    icon: MapPin,
-    title: 'In Opwijk',
-    text: `${SALON.address.street}, ${SALON.address.postalCity}. Je boekt en beheert je afspraken zelf online.`,
+    title: 'Achteraf',
+    text: 'Je betaalt ter plaatse met Payconiq of cash. Breekt er binnen een week een gelnagel af, dan wordt die gratis hersteld.',
   },
 ] as const;
 
@@ -109,7 +106,7 @@ export default async function OverPage() {
                 />
               </div>
             </div>
-            <figcaption className="mt-8 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-primary/55">
+            <figcaption className="mt-8 flex items-center gap-3 text-[13px] text-primary/70">
               <span aria-hidden="true" className="hairline h-px flex-1" />
               {ownerName ?? 'Zaakvoerder'}
               <span aria-hidden="true" className="hairline h-px flex-1" />
@@ -121,17 +118,12 @@ export default async function OverPage() {
       <Ornament className="px-6" />
 
       <section className="mx-auto max-w-6xl px-6 py-14 lg:px-8 lg:py-20">
-        <ul className="grid gap-4 md:grid-cols-3">
-          {PRINCIPLES.map(({ icon: Icon, title, text }) => (
-            <li
-              key={title}
-              className="reveal shadow-luxe rounded-[1.75rem] bg-card p-6 ring-1 ring-taupe/25"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent-dark ring-1 ring-accent/15">
-                <Icon size={18} aria-hidden="true" />
-              </span>
-              <h2 className="mt-5 font-serif text-2xl text-stone-900">{title}</h2>
-              <p className="mt-2 text-[14px] leading-relaxed text-primary/65">{text}</p>
+        <h2 className="font-serif text-3xl text-stone-900 sm:text-4xl">Zo verloopt je afspraak</h2>
+        <ul className="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
+          {PRINCIPLES.map(({ title, text }) => (
+            <li key={title} className="reveal border-t border-taupe pt-5">
+              <h3 className="font-serif text-2xl text-stone-900">{title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-primary/75">{text}</p>
             </li>
           ))}
         </ul>

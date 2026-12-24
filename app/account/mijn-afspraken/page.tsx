@@ -29,6 +29,14 @@ const STATUS_LABELS: Record<BookingStatus, string> = {
   no_show: 'Niet verschenen',
 };
 
+const STATUS_STYLE: Record<BookingStatus, string> = {
+  pending: 'border border-accent/50 text-accent-dark',
+  confirmed: 'bg-accent-dark text-white',
+  completed: 'bg-blush/60 text-primary/80',
+  cancelled: 'border border-taupe text-primary/70',
+  no_show: 'border border-taupe text-primary/70',
+};
+
 const DATE_FORMAT = new Intl.DateTimeFormat('nl-NL', {
   weekday: 'long',
   day: 'numeric',
@@ -86,7 +94,7 @@ function ReferencePhoto({ path, label }: { path: string; label: string }) {
       ) : (
         <div
           aria-hidden="true"
-          className="flex h-24 w-24 items-center justify-center rounded-2xl border border-taupe/40 bg-canvas text-xs text-primary/50"
+          className="flex h-24 w-24 items-center justify-center rounded-2xl border border-taupe/40 bg-canvas text-xs text-primary/65"
         >
           {failed ? 'Niet beschikbaar' : '...'}
         </div>
@@ -119,7 +127,7 @@ function BookingCard({
             {formatTime(booking.start_time)} - {formatTime(booking.end_time)}
           </p>
         </div>
-        <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent-dark">
+        <span className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLE[booking.status]}`}>
           {STATUS_LABELS[booking.status]}
         </span>
       </div>

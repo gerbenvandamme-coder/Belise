@@ -209,7 +209,7 @@ function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed:
       </div>
 
       <div className="mt-8 flex flex-col items-center gap-3 text-center">
-        <p aria-live="polite" className="text-[12px] font-medium tabular-nums tracking-[0.2em] text-primary/50">
+        <p aria-live="polite" className="text-[12px] font-medium tabular-nums tracking-[0.2em] text-primary/65">
           {pad(mod(index, count) + 1)} — {pad(count)}
         </p>
         <p className="font-serif text-2xl text-stone-900">{active.title}</p>
