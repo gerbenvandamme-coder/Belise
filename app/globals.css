@@ -75,18 +75,6 @@
       animation-timeline: view();
       animation-range: cover 5% cover 30%;
     }
-
-    /* Waaier met nagelsets op touch: daar bestaat hover niet, dus opent hij met het scrollen. */
-    @media (hover: none) {
-      .fan-stage {
-        view-timeline: --fan block;
-      }
-      .fan-card {
-        animation: fan-open linear both;
-        animation-timeline: --fan;
-        animation-range: entry 60% cover 55%;
-      }
-    }
   }
 
   /* Eén penseelstreek: het accentlijntje boven de paginatitel wordt van links naar rechts getrokken. */
@@ -98,6 +86,18 @@
   /* De kaderlijn schuift één keer achter het portret vandaan. */
   .frame-settle {
     animation: frame-settle 1000ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+  }
+
+  /* Woordmerk "Beauty" wordt gelakt (BeautyLacquer.tsx): de streken onthullen de letters,
+     een natte glans loopt net achter het penseel mee. */
+  .lacquer-play .lacquer-stroke {
+    stroke-dasharray: 1 2;
+    animation: lacquer-stroke var(--duration) cubic-bezier(0.45, 0.1, 0.45, 1) calc(250ms + var(--delay)) both;
+  }
+  .lacquer-play .lacquer-gloss {
+    stroke-dasharray: 0.14 3;
+    animation: lacquer-gloss calc(var(--duration) + 140ms) cubic-bezier(0.45, 0.1, 0.45, 1)
+      calc(270ms + var(--delay)) both;
   }
 
   /* Nieuwe inhoud op dezelfde plaats (andere categorie, uren, bijschrift). */
@@ -220,14 +220,32 @@
   }
 }
 
-@keyframes fan-open {
+@keyframes lacquer-stroke {
   from {
-    translate: 0 0;
-    rotate: 0deg;
+    stroke-dashoffset: 1.01;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
   }
   to {
-    translate: var(--fan-x) var(--fan-y);
-    rotate: var(--fan-r);
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes lacquer-gloss {
+  from {
+    stroke-dashoffset: 0.14;
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 0.6;
+  }
+  to {
+    stroke-dashoffset: -0.9;
+    opacity: 0;
   }
 }
 
@@ -271,6 +289,11 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* Zonder animatie geen glans, enkel het woord. */
+.lacquer-gloss {
+  opacity: 0;
 }
 
 @layer base {
