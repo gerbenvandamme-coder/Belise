@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import DecemberCounter from '@/components/admin/DecemberCounter';
-import { ContactButtons } from '@/components/admin/AgendaTab';
+import { ContactButtons, newBookingHref } from '@/components/admin/AgendaTab';
 import PhotoThumbs from '@/components/admin/PhotoThumbs';
 import Switch from '@/components/admin/Switch';
 import { useToast } from '@/components/admin/Toast';
@@ -324,6 +324,9 @@ function CustomerDossier({ profile, onSaved, onDeleted }: CustomerDossierProps) 
           className={`inline-flex min-h-12 items-center break-all text-sm text-accent-dark underline-offset-4 hover:underline ${FOCUS_RING}`}
         >
           {profile.email}
+        </a>
+        <a href={newBookingHref(profile.id)} className={`${BUTTON_PRIMARY} w-full sm:w-auto`}>
+          Afspraak inplannen
         </a>
         {hasAllergy && (
           <p className="rounded-2xl bg-red-700 px-4 py-3 text-sm font-semibold text-white">

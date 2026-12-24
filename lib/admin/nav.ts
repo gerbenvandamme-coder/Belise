@@ -54,6 +54,12 @@ export function useUnsavedGuard(dirty: boolean) {
   }, [dirty]);
 }
 
+/** Ga na het opslaan naar een andere plek in het beheer, zonder de vraag over niet-opgeslagen tekst. */
+export function goToAfterSave(href: string) {
+  unsaved = false;
+  window.location.hash = href;
+}
+
 export function useAdminRoute(): AdminRoute {
   const [route, setRoute] = useState<AdminRoute>({ tab: 'agenda', detail: null });
 

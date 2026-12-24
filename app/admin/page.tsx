@@ -68,7 +68,7 @@ export default function AdminPage() {
   else if (active.id === 'behandelingen') content = <SettingsTab />;
   else if (active.id === 'website') content = <WebsiteTab />;
   else if (active.id === 'todo') content = <TodoTab />;
-  else content = <AgendaTab />;
+  else content = <AgendaTab detail={route.detail} />;
 
   return (
     <ToastProvider>
