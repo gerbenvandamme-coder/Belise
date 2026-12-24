@@ -14,7 +14,7 @@ import { clearNailDesign, loadNailDesign } from '@/lib/nailDesignHandoff';
 import { clearPendingBooking, loadPendingBooking, savePendingBooking } from '@/lib/pendingBooking';
 import { toDateKey } from '@/lib/schedule';
 import { supabase } from '@/lib/supabase';
-import { uploadBookingReference } from '@/lib/supabaseStorage';
+import { removeBookingReferences, uploadBookingReference } from '@/lib/supabaseStorage';
 import { useTreatmentCategories } from '@/lib/useTreatmentCategories';
 import { conflictReason, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
 import { loadOpenDays, NO_OPEN_DAYS, type OpenDays } from '@/lib/whitelist';
@@ -420,6 +420,26 @@ function BookingFlow() {
     setResumed(true);
   }, [resumeRequested, categoriesLoaded, bookableById]);
 
+  // Behandelingen die de salon zelf toevoegde, staan niet in de vaste lijst. Die uit de URL
+  // kiezen we voor zodra de actuele tarieven geladen zijn.
+  const itemParam = searchParams.get('item');
+  const itemsApplied = useRef(false);
+  useEffect(() => {
+    if (!categoriesLoaded || itemsApplied.current) return;
+    itemsApplied.current = true;
+    if (resumeRequested) return;
+    const added = (itemParam ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => !STATIC_BOOKABLE_BY_ID.has(id) && bookableById.has(id));
+    if (added.length === 0) return;
+    setSelectedIds((previous) => sanitizeSelection([...previous, ...added]));
+    setTime(null);
+    if (initial.treatmentIds.length === 0) {
+      setActiveCategoryId(bookableById.get(added[0])?.categoryId ?? DEFAULT_CATEGORY_ID);
+    }
+  }, [categoriesLoaded, bookableById, itemParam, resumeRequested, initial]);
+
   const activeCategory = categories.find((category) => category.id === activeCategoryId);
 
   const selectedTreatments: PricedTreatment[] = selectedIds.flatMap((id) => {
@@ -595,6 +615,8 @@ function BookingFlow() {
       });
 
       if (rpcError) {
+        // Elke poging uploadt opnieuw onder een nieuw id; zonder opkuis blijven er foto's achter.
+        void removeBookingReferences([referenceNowPath, inspirationPath]);
         const { message, slotLost } = readBookingError(rpcError);
         // Is het tijdslot weg, dan kiest de klant opnieuw een tijd.
         if (slotLost) setTime(null);
