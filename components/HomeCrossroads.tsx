@@ -113,7 +113,7 @@ export default function HomeCrossroads({
           {bookingHand && (
             <div
               aria-hidden="true"
-              className="ease-luxe pointer-events-none absolute -bottom-10 right-20 hidden h-60 w-52 rotate-[8deg] transition-transform duration-700 group-hover:-translate-y-3 group-hover:rotate-[4deg] motion-reduce:transition-none sm:block lg:right-16 lg:h-72 lg:w-64"
+              className="ease-luxe pointer-events-none absolute -bottom-10 right-8 hidden h-60 w-52 rotate-[8deg] transition-transform duration-700 group-hover:-translate-y-3 group-hover:rotate-[4deg] motion-reduce:transition-none sm:block md:right-20 lg:right-8 xl:right-16 xl:h-72 xl:w-64"
             >
               <Image
                 src={bookingHand.src}
@@ -125,7 +125,7 @@ export default function HomeCrossroads({
             </div>
           )}
           <Head n="01" label="Boeken" dark />
-          <div className="relative mt-10 sm:max-w-[55%]">
+          <div className="relative mt-10 sm:max-w-[50%] xl:max-w-[55%]">
             <h3 className="font-serif text-5xl leading-none lg:text-6xl">
               Afspraak <span className="text-[#F6DDE2]">maken</span>
             </h3>
@@ -152,7 +152,7 @@ export default function HomeCrossroads({
           </div>
           <Head n="02" label="Behandelingen" />
           <div className="relative mt-10">
-            <h3 className="font-serif text-4xl leading-[1.05] text-stone-900">Behandelingen &amp; prijzen</h3>
+            <h3 className="font-serif text-3xl leading-[1.05] text-stone-900 min-[380px]:text-4xl">Behandelingen &amp; prijzen</h3>
             <ul className="mt-5 flex flex-wrap gap-2">
               {categoryTitles.map((title) => (
                 <li
@@ -254,7 +254,7 @@ export default function HomeCrossroads({
           {ownerCutout ? (
             <div
               aria-hidden="true"
-              className="ease-luxe pointer-events-none absolute -right-5 top-8 aspect-[1100/1971] w-44 origin-bottom transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none sm:-top-4 sm:right-20 sm:w-60"
+              className="ease-luxe pointer-events-none absolute -right-5 top-16 min-[380px]:top-8 aspect-[1100/1971] w-36 min-[380px]:w-44 origin-bottom transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none sm:-top-4 sm:right-20 sm:w-60 lg:right-2 lg:top-8 lg:w-48 xl:-top-4 xl:right-20 xl:w-60"
             >
               <Image
                 src={ownerCutout}
@@ -277,7 +277,7 @@ export default function HomeCrossroads({
               />
             </div>
           )}
-          <div className="relative mt-10 max-w-[9.5rem] sm:max-w-[14rem]">
+          <div className="relative mt-10 max-w-[8rem] min-[380px]:max-w-[9.5rem] sm:max-w-[14rem] lg:max-w-[13rem] xl:max-w-[14rem]">
             <h3 className={TITLE}>Over Belise</h3>
             <p className={TEXT}>Maak kennis met de zaak en de persoon erachter.</p>
           </div>
@@ -286,11 +286,11 @@ export default function HomeCrossroads({
         {/* 06 Contact */}
         <Link href="/contact" className={`${TONE.ivory} lg:col-span-3 ${FOCUS}`}>
           <Head n={NAIL_DESIGNER_ENABLED ? '06' : '05'} label="Contact" />
-          <div aria-hidden="true" className="mt-8 flex gap-3">
+          <div aria-hidden="true" className="mt-8 flex gap-2 min-[380px]:gap-3">
             {CONTACT_ICONS.map((Icon, index) => (
               <span
                 key={index}
-                className="ease-luxe flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent-dark ring-1 ring-accent/15 transition-transform duration-500 group-hover:-translate-y-1.5 motion-reduce:transition-none sm:h-20 sm:w-20 lg:h-16 lg:w-16"
+                className="ease-luxe flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-dark ring-1 ring-accent/15 transition-transform duration-500 group-hover:-translate-y-1.5 min-[380px]:h-14 min-[380px]:w-14 motion-reduce:transition-none sm:h-20 sm:w-20 lg:h-16 lg:w-16"
                 style={{ transitionDelay: `${index * 50}ms` }}
               >
                 <Icon size={24} />
