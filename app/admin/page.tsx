@@ -19,6 +19,9 @@ import CustomersTab from '@/components/admin/CustomersTab';
 import PortfolioTab from '@/components/admin/PortfolioTab';
 import SettingsTab from '@/components/admin/SettingsTab';
 import { ToastProvider } from '@/components/admin/Toast';
+import SystemStatus from '@/components/admin/SystemStatus';
+import TwoStepNudge from '@/components/admin/TwoStepNudge';
+import TwoStepSettings from '@/components/admin/TwoStepSettings';
 import TodoTab from '@/components/admin/TodoTab';
 import WebsiteTab from '@/components/admin/WebsiteTab';
 import { FOCUS_RING } from '@/lib/admin/ui';
@@ -65,8 +68,15 @@ export default function AdminPage() {
   else if (active.id === 'klanten') content = <CustomersTab selectedId={route.detail} />;
   else if (active.id === 'portfolio') content = <PortfolioTab />;
   else if (active.id === 'behandelingen') content = <SettingsTab />;
-  else if (active.id === 'website') content = <WebsiteTab />;
-  else if (active.id === 'todo') content = <TodoTab />;
+  else if (active.id === 'website') {
+    content = (
+      <div className="space-y-6">
+        <WebsiteTab />
+        <TwoStepSettings />
+        <SystemStatus />
+      </div>
+    );
+  } else if (active.id === 'todo') content = <TodoTab />;
   else content = <AgendaTab />;
 
   return (
@@ -124,6 +134,7 @@ export default function AdminPage() {
               {cleanupNote}
             </p>
           )}
+          {active.id !== 'website' && <TwoStepNudge />}
           <div className="mt-6">{content}</div>
         </main>
       </div>

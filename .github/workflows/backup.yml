@@ -1,0 +1,50 @@
+name: Back-up
+# Zie scripts/backup/README.md. GitHub start geplande taken enkel vanaf de standaardtak.
+on:
+  schedule:
+    - cron: '40 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: backup
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    container: postgres:17
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - id: ready
+        name: Is de back-up ingesteld?
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::notice::Nog niet ingesteld. Zie scripts/backup/README.md."
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ok
+        uses: actions/checkout@v4
+      - if: steps.ready.outputs.ok
+        run: apt-get update -qq && apt-get install -y -qq gnupg curl ca-certificates >/dev/null
+      - if: steps.ready.outputs.ok
+        name: Enkel in een private repository
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if ! curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY" | grep -Eq '"private": ?true'; then
+            echo "::error::De repository is publiek: iedereen zou de back-up kunnen downloaden."
+            exit 1
+          fi
+      - if: steps.ready.outputs.ok
+        run: bash scripts/backup/backup.sh backup
+      - if: steps.ready.outputs.ok
+        uses: actions/upload-artifact@v4
+        with:
+          name: belise-database
+          path: backup/*.gpg
+          retention-days: 30
+          if-no-files-found: error
+      - if: steps.ready.outputs.ok
+        name: Melden in het beheerpaneel
+        run: psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "insert into public.system_log (kind) values ('backup')"

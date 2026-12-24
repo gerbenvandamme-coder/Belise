@@ -1,11 +1,15 @@
 'use client';
 
-import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { safeNextPath } from '@/lib/authRedirect';
+import { CAPTCHA_ENABLED } from '@/lib/captcha';
+import { forgetPendingLogin, readPendingLogin, rememberPendingLogin } from '@/lib/pendingLogin';
+import Captcha from '@/components/Captcha';
+import LoginCodeForm from '@/components/LoginCodeForm';
 import ProfileEditor from '@/components/ProfileEditor';
 
 type Mode = 'login' | 'register';
@@ -29,15 +33,19 @@ function describeAuthError(error: { message: string; status?: number; code?: str
     return 'Er is geen account met dit e-mailadres. Kies "Registreren" om een account aan te maken.';
   }
   if (error.status === 429 || error.code === 'over_email_send_rate_limit') {
-    return 'Je hebt net al een link aangevraagd. Wacht een minuut en probeer het opnieuw.';
+    return 'Je hebt net al een code aangevraagd. Wacht een minuut en probeer het opnieuw.';
   }
   if (message.includes('database error saving new user')) {
     return 'Registreren is niet gelukt. Controleer je gegevens en probeer het opnieuw.';
   }
-  return 'De link kon niet worden verstuurd. Probeer het later opnieuw.';
+  if (error.code === 'captcha_failed') {
+    return 'De controle tegen spam is niet gelukt. Probeer het opnieuw.';
+  }
+  return 'De code kon niet worden verstuurd. Probeer het later opnieuw.';
 }
 
 function AccountFlow() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get('next'));
   const returnsToBooking = next.startsWith('/booking');
@@ -52,6 +60,18 @@ function AccountFlow() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  // Een bewijs van de botcontrole werkt één keer; een nieuwe key laadt een nieuwe controle.
+  const [captchaRound, setCaptchaRound] = useState(0);
+
+  // Een gsm herlaadt deze pagina soms na het openen van de mail-app. Dan blijft het codescherm staan.
+  useEffect(() => setSentTo(readPendingLogin()), []);
+
+  const finishLogin = useCallback(() => {
+    forgetPendingLogin();
+    setSentTo(null);
+    router.replace(next);
+  }, [router, next]);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +84,10 @@ function AccountFlow() {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, authSession) => {
+      if (authSession) {
+        forgetPendingLogin();
+        setSentTo(null);
+      }
       setSession(
         authSession?.user
           ? { status: 'in', email: authSession.user.email ?? '' }
@@ -96,6 +120,11 @@ function AccountFlow() {
       }
     }
 
+    if (CAPTCHA_ENABLED && !captchaToken) {
+      setError('Wacht even tot de controle tegen spam klaar is en probeer het opnieuw.');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -125,18 +154,21 @@ function AccountFlow() {
 
       const { error: otpError } = await supabase.auth.signInWithOtp({
         email: trimmedEmail,
-        options,
+        options: { ...options, captchaToken: captchaToken ?? undefined },
       });
 
       if (otpError) {
         setError(describeAuthError(otpError));
         return;
       }
+      rememberPendingLogin(trimmedEmail);
       setSentTo(trimmedEmail);
     } catch {
       setError('Geen verbinding met de server. Probeer het opnieuw.');
     } finally {
       setSubmitting(false);
+      setCaptchaToken(null);
+      setCaptchaRound((round) => round + 1);
     }
   }
 
@@ -228,16 +260,20 @@ function AccountFlow() {
         </span>
         <h1 className={`mt-8 ${SECTION_HEADING}`}>Check je mail</h1>
         <p role="status" className="mt-6 max-w-md text-base leading-relaxed text-primary/70">
-          We stuurden een inloglink naar {sentTo}. Klik op de link om verder te gaan. Je vindt de
-          mail eventueel in je spam.
+          We stuurden een code naar {sentTo}. Vul ze hieronder in. Geen mail? Kijk ook bij je spam.
+          Staat er een knop in de mail, dan mag je daar ook op klikken.
           {returnsToBooking ? ' Daarna ga je terug naar je boeking.' : ''}
         </p>
+        <LoginCodeForm email={sentTo} onSuccess={finishLogin} />
         <button
           type="button"
-          onClick={() => setSentTo(null)}
-          className={`mt-10 ${SECONDARY_LINK}`}
+          onClick={() => {
+            forgetPendingLogin();
+            setSentTo(null);
+          }}
+          className={`mt-6 ${SECONDARY_LINK}`}
         >
-          Ander e-mailadres gebruiken
+          Nieuwe code of ander e-mailadres
         </button>
       </main>
     );
@@ -255,7 +291,7 @@ function AccountFlow() {
           {mode === 'login' ? 'Inloggen' : 'Account aanmaken'}
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-primary/70">
-          Je hebt geen wachtwoord nodig. We mailen je een link waarmee je direct inlogt.
+          Je hebt geen wachtwoord nodig. We mailen je een code waarmee je direct inlogt.
           {returnsToBooking ? ' Je gekozen behandeling, dag en tijd blijven bewaard.' : ''}
         </p>
       </header>
@@ -380,12 +416,14 @@ function AccountFlow() {
           </p>
         )}
 
+        <Captcha key={captchaRound} onToken={setCaptchaToken} />
+
         <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
           {submitting
             ? 'Bezig met versturen...'
             : mode === 'login'
-              ? 'Stuur me een inloglink'
-              : 'Account aanmaken en link sturen'}
+              ? 'Stuur me een code'
+              : 'Account aanmaken en code sturen'}
         </button>
       </form>
     </main>

@@ -27,3 +27,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash supabase/tests/run.sh
+      # Zelfde versie als de database: een oudere pg_dump weigert.
+      - run: docker run --rm --network host -v "$PWD:/w" -w /w -e PGHOST -e PGUSER -e PGPASSWORD postgres:17 bash -c 'apt-get update -qq && apt-get install -y -qq gnupg >/dev/null && bash supabase/tests/backup.sh'

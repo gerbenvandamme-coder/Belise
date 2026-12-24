@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
+import BookingWindowSettings from '@/components/admin/BookingWindowSettings';
 import Switch from '@/components/admin/Switch';
 import { useToast } from '@/components/admin/Toast';
 import { adminHref } from '@/lib/admin/nav';
@@ -564,6 +565,8 @@ export default function AvailabilityTab() {
           )}
         </form>
       </section>
+
+      <BookingWindowSettings />
     </div>
   );
 }
