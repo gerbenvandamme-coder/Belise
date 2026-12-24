@@ -375,7 +375,7 @@ function CategoryCard({
           {category.image ? (
             <Image
               src={category.image}
-              alt={`Sfeerbeeld voor ${category.title.toLowerCase()}, gemaakt met AI`}
+              alt={`Sfeerbeeld: ${category.title.toLowerCase()}`}
               fill
               priority={index < 2}
               sizes="(min-width: 768px) 46vw, 100vw"

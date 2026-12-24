@@ -78,7 +78,6 @@ export default function Footer() {
                 {SALON.legal.email}
               </a>
             </p>
-            <p>De sfeerbeelden bij de behandelingen zijn gemaakt met AI.</p>
           </div>
           <nav aria-label="Juridisch" className="flex gap-5">
             <Link href="/algemene-voorwaarden" className="hover:text-accent-dark hover:underline">
