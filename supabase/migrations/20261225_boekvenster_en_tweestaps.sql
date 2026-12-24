@@ -1,9 +1,9 @@
--- 14. Boekvenster, feestdagen en tweestapsverificatie voor beheerders (25/12/2026)
+-- Boekvenster, feestdagen en tweestapsverificatie voor beheerders (25/12/2026)
 --
 -- * Klanten boeken hoogstens een aantal dagen vooruit (standaard 56, instelbaar in het beheer).
 -- * Belgische feestdagen zijn dicht, tenzij de salon die dag zelf openzet met een uitzondering.
 -- * Een beheerder met tweestapsverificatie krijgt pas beheerdersrechten na de code.
--- Vereist: 1 tot 13. Herhaalbaar, maar niet meer uitvoeren na een latere migratie die
+-- Vereist: alle migraties t.e.m. 20261224. Herhaalbaar, maar niet meer uitvoeren na een latere migratie die
 -- get_available_slots vervangt.
 
 -- 1. Instellingen --------------------------------------------------------------

@@ -1,8 +1,8 @@
--- 15. Dagelijkse controle van de bewaartermijnen, op de server (25/12/2026)
+-- Dagelijkse controle van de bewaartermijnen, op de server (25/12/2026)
 --
 -- Telt elke nacht wat volgens de privacyverklaring weg moet. Deze versie WIST NIETS.
 -- Het wissen zelf gebeurt nog in het beheerpaneel (lib/admin/retention.ts, zelfde termijnen).
--- Vereist: 1 tot 14. Herhaalbaar.
+-- Vereist: 20261225_boekvenster_en_tweestaps.sql. Herhaalbaar.
 
 create table if not exists public.system_log (
   id bigint generated always as identity primary key,
