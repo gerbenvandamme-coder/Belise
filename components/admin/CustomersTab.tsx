@@ -248,13 +248,8 @@ function CustomerDossier({ profile, onSaved, onDeleted }: CustomerDossierProps) 
     online_booking_blocked?: boolean;
   }) {
     setFlagStatus(null);
-    const update = {
-      ...patch,
-      ...(patch.photo_consent !== undefined
-        ? { photo_consent_at: patch.photo_consent ? new Date().toISOString() : null }
-        : {}),
-    };
-    const { error } = await supabase.from('profiles').update(update).eq('id', profile.id);
+    // Datum en bron van de fototoestemming zet de database zelf.
+    const { error } = await supabase.from('profiles').update(patch).eq('id', profile.id);
     if (error) {
       setFlagStatus('Opslaan mislukt. Probeer opnieuw.');
       return false;
@@ -395,9 +390,11 @@ function CustomerDossier({ profile, onSaved, onDeleted }: CustomerDossierProps) 
             <p className="font-medium text-primary">Fototoestemming</p>
             <p className="text-xs text-primary/70">
               Foto&apos;s van het resultaat mogen in het portfolio en op Instagram.
-              {profile.photo_consent_at && photoConsent
-                ? ` Sinds ${new Date(profile.photo_consent_at).toLocaleDateString('nl-BE')}.`
-                : ''}
+              {profile.photo_consent_at &&
+                ` ${photoConsent ? 'Gegeven' : 'Ingetrokken'} op ${new Date(profile.photo_consent_at).toLocaleDateString('nl-BE')}${
+                  profile.photo_consent_by === 'client' ? ' door de klant' : ''
+                }${profile.photo_consent_by === 'salon' ? ' door de salon' : ''}.`}{' '}
+              Zet dit enkel aan als de klant het jou zelf duidelijk zei.
             </p>
           </div>
           <Switch

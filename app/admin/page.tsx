@@ -16,6 +16,7 @@ import {
 import AgendaTab from '@/components/admin/AgendaTab';
 import AvailabilityTab from '@/components/admin/AvailabilityTab';
 import CustomersTab from '@/components/admin/CustomersTab';
+import PhotoWithdrawalNotice from '@/components/admin/PhotoWithdrawalNotice';
 import PortfolioTab from '@/components/admin/PortfolioTab';
 import SettingsTab from '@/components/admin/SettingsTab';
 import { ToastProvider } from '@/components/admin/Toast';
@@ -124,6 +125,7 @@ export default function AdminPage() {
               {cleanupNote}
             </p>
           )}
+          <PhotoWithdrawalNotice />
           <div className="mt-6">{content}</div>
         </main>
       </div>

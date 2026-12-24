@@ -119,3 +119,30 @@ select tests.ok(tests.book(gen_random_uuid(), current_date + 5, '10:00') = 'pend
 select tests.login('admin');
 select tests.ok((select status = 'cancelled' and client_id is null and client_notes is null from public.bookings where id = '10000000-0000-0000-0000-000000000009'), 'afspraak van gewist account is geannuleerd en leeg');
 rollback;
+
+-- Fototoestemming
+begin;
+select tests.login('a');
+select tests.fails('update public.profiles set photo_consent_at = now() where id = auth.uid()', '%', 'klant kiest de datum niet');
+select tests.fails('update public.profiles set photo_withdrawal_open = true where id = auth.uid()', 'Deze gegevens%', 'melding aan de salon is niet van de klant');
+update public.profiles set photo_consent = true where id = tests.id('b');
+select public.create_booking('10000000-0000-0000-0000-000000000009'::uuid, current_date + 10, '10:00', '10:30', '[{"id":"manicure"}]', 0, null, null, null, true, null, true);
+select tests.ok((select photo_consent and photo_consent_at is not null from public.client_own_profile), 'vinkje bij boeken geeft toestemming');
+select tests.login('admin');
+select tests.ok((select photo_consent_by = 'client' from public.admin_profiles where id = tests.id('a')), 'bron is de klant');
+select tests.ok((select not photo_consent from public.admin_profiles where id = tests.id('b')), 'geen toestemming voor een ander');
+insert into public.portfolio_items (category_id, image_path, is_published, client_id) values ('nails', 'a.webp', true, tests.id('a'));
+select tests.login('a');
+select tests.ok(tests.book('10000000-0000-0000-0000-000000000008', current_date + 11, '10:00') = 'pending', 'boeken zonder vinkje');
+select tests.ok((select photo_consent from public.client_own_profile), 'leeg vinkje trekt niets in');
+update public.profiles set photo_consent = false where id = auth.uid();
+select tests.login('admin');
+select tests.ok((select not is_published from public.portfolio_items where image_path = 'a.webp'), 'intrekken haalt de foto offline');
+select tests.ok((select photo_withdrawal_open and photo_consent_at is not null from public.admin_profiles where id = tests.id('a')), 'salon krijgt een melding');
+update public.profiles set photo_withdrawal_open = false where id = tests.id('a');
+select tests.ok((select not photo_withdrawal_open from public.admin_profiles where id = tests.id('a')), 'salon vinkt de melding af');
+update public.profiles set photo_consent = true where id = tests.id('b');
+select tests.ok((select photo_consent_by = 'salon' from public.admin_profiles where id = tests.id('b')), 'bron is de salon');
+update public.profiles set photo_consent = false where id = tests.id('b');
+select tests.ok((select not photo_withdrawal_open from public.admin_profiles where id = tests.id('b')), 'geen melding als de salon het zelf uitzet');
+rollback;
