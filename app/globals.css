@@ -75,18 +75,6 @@
       animation-timeline: view();
       animation-range: cover 5% cover 30%;
     }
-
-    /* Waaier met nagelsets op touch: daar bestaat hover niet, dus opent hij met het scrollen. */
-    @media (hover: none) {
-      .fan-stage {
-        view-timeline: --fan block;
-      }
-      .fan-card {
-        animation: fan-open linear both;
-        animation-timeline: --fan;
-        animation-range: entry 60% cover 55%;
-      }
-    }
   }
 
   /* Eén penseelstreek: het accentlijntje boven de paginatitel wordt van links naar rechts getrokken. */
@@ -229,17 +217,6 @@
   to {
     opacity: 1;
     translate: 0 0;
-  }
-}
-
-@keyframes fan-open {
-  from {
-    translate: 0 0;
-    rotate: 0deg;
-  }
-  to {
-    translate: var(--fan-x) var(--fan-y);
-    rotate: var(--fan-r);
   }
 }
 
