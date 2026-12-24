@@ -501,15 +501,18 @@ function BookingCard({ booking, profile, busy, onStatus }: BookingCardProps) {
         </div>
       )}
 
+      {profile && booking.status !== 'cancelled' && (
+        <p
+          className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+            profile.photo_consent ? 'bg-accent-soft text-accent-dark' : 'bg-taupe/30 text-primary'
+          }`}
+        >
+          {profile.photo_consent ? "Foto's van het resultaat delen mag" : "Geen foto's van het resultaat delen"}
+        </p>
+      )}
+
       {hasPhotos && (
         <div className="space-y-3">
-          <span
-            className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
-              booking.photo_social_consent ? 'bg-accent-soft text-accent-dark' : 'bg-taupe/30 text-primary'
-            }`}
-          >
-            {booking.photo_social_consent ? 'IG-toestemming OK' : 'Niet delen op IG'}
-          </span>
           <PhotoThumbs paths={photoPaths} />
         </div>
       )}
