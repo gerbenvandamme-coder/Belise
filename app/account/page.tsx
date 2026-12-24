@@ -47,10 +47,8 @@ function AccountFlow() {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [allergies, setAllergies] = useState('');
-  // Beide toestemmingen staan standaard uit: de klant moet ze bewust aanvinken.
+  // Standaard uit: de klant moet dit bewust aanvinken.
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [allergyConsent, setAllergyConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -86,7 +84,6 @@ function AccountFlow() {
     const trimmedEmail = email.trim();
     const trimmedName = fullName.trim();
     const trimmedPhone = phone.trim();
-    const trimmedAllergies = allergies.trim();
 
     if (mode === 'register') {
       if (trimmedName.length < 2) {
@@ -95,12 +92,6 @@ function AccountFlow() {
       }
       if (!termsAccepted) {
         setError('Ga akkoord met de algemene voorwaarden om een account aan te maken.');
-        return;
-      }
-      if (trimmedAllergies && !allergyConsent) {
-        setError(
-          'Geef toestemming om je allergieën te bewaren, of maak het veld allergieën leeg.',
-        );
         return;
       }
     }
@@ -122,15 +113,13 @@ function AccountFlow() {
       } else {
         const now = new Date().toISOString();
         // De database-trigger handle_new_user maakt hieruit het profiel aan.
+        // Stuur hier nooit gezondheidsgegevens mee: Supabase bewaart deze data ook in auth.users,
+        // auth.identities en het logintoken, waar de klant ze niet zelf kan wissen.
         const data: Record<string, string> = {
           full_name: trimmedName,
           terms_accepted_at: now,
         };
         if (trimmedPhone) data.phone = trimmedPhone;
-        if (trimmedAllergies) {
-          data.allergies = trimmedAllergies;
-          data.allergy_consent_at = now;
-        }
         options = { shouldCreateUser: true, emailRedirectTo, data };
       }
 
@@ -345,18 +334,9 @@ function AccountFlow() {
 
         {mode === 'register' && (
           <>
-            <label className="block text-sm font-medium text-primary">
-              Allergieën (optioneel)
-              <textarea
-                name="allergies"
-                rows={3}
-                maxLength={500}
-                value={allergies}
-                onChange={(event) => setAllergies(event.target.value)}
-                placeholder="Bijvoorbeeld: latex, acrylaat, hennakleurstof"
-                className={INPUT_CLASS}
-              />
-            </label>
+            <p className="text-sm leading-relaxed text-primary/70">
+              Heb je allergieën? Voeg ze na het inloggen toe bij Mijn gegevens in je account.
+            </p>
 
             <div className="space-y-4">
               <label className="flex items-start gap-3 text-sm leading-relaxed text-primary/80">
@@ -388,22 +368,6 @@ function AccountFlow() {
                     privacyverklaring
                   </a>{' '}
                   gelezen. (verplicht)
-                </span>
-              </label>
-
-              <label className="flex items-start gap-3 text-sm leading-relaxed text-primary/80">
-                <input
-                  name="allergyConsent"
-                  type="checkbox"
-                  checked={allergyConsent}
-                  onChange={(event) => setAllergyConsent(event.target.checked)}
-                  className={CHECKBOX_CLASS}
-                />
-                <span>
-                  Ik geef uitdrukkelijk toestemming om de allergieën die ik hierboven invul te
-                  bewaren, zodat Belise mijn behandeling hierop kan afstemmen. Allergieën zijn
-                  gezondheidsgegevens (art. 9 AVG). Ik kan deze toestemming op elk moment
-                  intrekken. (alleen nodig als je allergieën invult)
                 </span>
               </label>
             </div>

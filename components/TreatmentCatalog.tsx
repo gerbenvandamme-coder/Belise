@@ -377,7 +377,7 @@ function CategoryCard({
           {category.image ? (
             <Image
               src={category.image}
-              alt={`${category.title} bij Belise in Opwijk`}
+              alt={`Sfeerbeeld: ${category.title.toLowerCase()}`}
               fill
               priority={index < 2}
               sizes="(min-width: 768px) 46vw, 100vw"

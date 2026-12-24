@@ -202,10 +202,10 @@ export default function TermsPage() {
 
       <LegalSection title="9. Aansprakelijkheid">
         <p>
-          Belise werkt zorgvuldig en met professionele producten. Belise is niet aansprakelijk voor
-          een reactie die je had kunnen vermijden door informatie te melden zoals bedoeld in punt 7.
-          Deze beperking geldt niet bij opzet of zware fout van Belise, en doet geen afbreuk aan je
-          wettelijke rechten als consument.
+          Belise werkt zorgvuldig en met professionele producten. Belise is aansprakelijk volgens de
+          gewone wettelijke regels; deze voorwaarden beperken die aansprakelijkheid niet. Meld wel
+          vooraf wat je weet over je gezondheid (punt 7): alleen dan kan Belise er rekening mee
+          houden.
         </p>
       </LegalSection>
 

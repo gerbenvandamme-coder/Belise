@@ -875,6 +875,17 @@ function BookingFlow() {
                 onChange={(event) => updateField('clientNotes', event.target.value)}
                 className={INPUT_CLASS}
               />
+              <span className="mt-2 block text-xs font-normal leading-relaxed text-primary/60">
+                Allergie of andere gezondheidsinformatie? Zet die niet hier, maar bij{' '}
+                <Link
+                  href="/account"
+                  target="_blank"
+                  className={`underline underline-offset-4 hover:text-accent-dark ${FOCUS_RING}`}
+                >
+                  Mijn gegevens
+                </Link>{' '}
+                in je account.
+              </span>
             </label>
 
             {nailDesign && (
@@ -940,7 +951,8 @@ function BookingFlow() {
               />
               <span>
                 Ik geef toestemming om foto's van het resultaat van mijn behandeling te delen op de
-                Instagram van Belise. (optioneel, je kunt dit altijd intrekken)
+                Instagram van Belise. (optioneel, je kunt dit altijd intrekken met een bericht aan
+                de salon)
               </span>
             </label>
 
@@ -995,13 +1007,14 @@ function BookingFlow() {
               {submitting
                 ? 'Bezig met reserveren...'
                 : userId
-                  ? 'Afspraak bevestigen'
+                  ? 'Boeken met betalingsverplichting'
                   : 'Inloggen om te boeken'}
             </button>
 
             <p className="text-xs leading-relaxed text-primary/70">
-              Na het boeken staat je afspraak op "in afwachting". Je volgt hem onder Mijn afspraken
-              in je account.
+              Je betaalt pas ter plaatse, na je behandeling. Tot dan kun je kosteloos annuleren. Na
+              het boeken staat je afspraak op "in afwachting" tot Belise ze bevestigt. Je volgt ze
+              onder Mijn afspraken in je account.
             </p>
           </section>
         </div>
