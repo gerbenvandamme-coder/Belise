@@ -5,6 +5,7 @@ import AnnouncementBanner from '@/components/AnnouncementBanner';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import MarbleBackground from '@/components/MarbleBackground';
+import PressFeedback from '@/components/PressFeedback';
 import PublicOnly from '@/components/PublicOnly';
 import JsonLd from '@/components/JsonLd';
 import { businessSchema, websiteSchema } from '@/lib/structuredData';
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="nl-BE" className={`${serif.variable} ${accent.variable} ${sans.variable}`}>
       <body className="flex min-h-screen flex-col overflow-x-clip bg-canvas font-sans text-primary antialiased">
         <JsonLd data={{ '@context': 'https://schema.org', '@graph': [businessSchema(), websiteSchema()] }} />
+        <PressFeedback />
         <PublicOnly>
           <MarbleBackground />
           <AnnouncementBanner />

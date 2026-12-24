@@ -21,7 +21,7 @@ const WHATSAPP_URL = 'https://wa.me/';
 const FOCUS_RING =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
-const ACTION_BUTTON = `inline-flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all duration-200 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${FOCUS_RING}`;
+const ACTION_BUTTON = `inline-flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all duration-200 motion-reduce:transition-none ${FOCUS_RING}`;
 
 type SummaryRow = { label: string; value: string };
 

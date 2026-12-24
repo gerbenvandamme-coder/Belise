@@ -107,7 +107,7 @@ const OPTION_IDLE = 'border-taupe/50 text-primary hover:border-accent hover:bg-a
 const OPTION_ACTIVE = 'border-accent bg-accent text-white shadow-sm';
 
 const OPTION_BASE = cx(
-  'inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-200 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
+  'inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none',
   FOCUS_RING,
 );
 
@@ -309,7 +309,7 @@ export default function NailControls({ value, onChange }: NailControlsProps) {
           type="button"
           onClick={() => onChange(createRandomNailConfig())}
           className={cx(
-            'inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-canvas shadow-sm transition-all duration-200 hover:bg-primary/90 hover:shadow-md active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
+            'inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-canvas shadow-sm transition-all duration-200 hover:bg-primary/90 hover:shadow-md motion-reduce:transition-none',
             FOCUS_RING,
           )}
         >
@@ -320,7 +320,7 @@ export default function NailControls({ value, onChange }: NailControlsProps) {
           type="button"
           onClick={() => onChange(DEFAULT_NAIL_CONFIG)}
           className={cx(
-            'inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-primary/25 px-6 py-3 text-sm font-medium text-primary transition-colors duration-200 hover:border-primary hover:bg-blush/40 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
+            'inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-primary/25 px-6 py-3 text-sm font-medium text-primary transition-colors duration-200 hover:border-primary hover:bg-blush/40 motion-reduce:transition-none',
             FOCUS_RING,
           )}
         >
