@@ -1,13 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, MessageCircle, Phone } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MessageCircle, Phone, Plus } from 'lucide-react';
+import MoveBooking from '@/components/admin/MoveBooking';
+import NewBooking from '@/components/admin/NewBooking';
 import PhotoThumbs from '@/components/admin/PhotoThumbs';
 import { useToast } from '@/components/admin/Toast';
 import { describeDesign, parseDesign } from '@/lib/bookings/design';
 import { getSalonNow } from '@/lib/bookings/availability';
 import { supabase } from '@/lib/supabase';
-import type { AdminProfileRow, BookingRow, BookingStatus } from '@/lib/database.types';
+import { contactOf, mailClient } from '@/lib/admin/bookings';
+import type { AdminProfileRow, BookingRow, BookingStatus, TimeBlockRow } from '@/lib/database.types';
 import {
   BOOKING_STATUS_LABELS,
   addDays,
@@ -17,7 +20,7 @@ import {
   internationalPhone,
   parseTreatments,
 } from '@/lib/admin/format';
-import { adminHref } from '@/lib/admin/nav';
+import { adminHref, goToAfterSave } from '@/lib/admin/nav';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, CARD_CLASS, FOCUS_RING } from '@/lib/admin/ui';
 
 type Filter = 'today' | 'requests' | 'upcoming' | 'finish' | 'date';
@@ -54,6 +57,8 @@ const SAVED_TEXT: Record<BookingStatus, string> = {
   no_show: 'Genoteerd als no-show.',
 };
 
+const NEW_PREFIX = 'nieuw';
+
 const CHANGED_TEXT =
   'Deze afspraak is intussen gewijzigd, bijvoorbeeld door de klant. De agenda is vernieuwd; kijk even na.';
 const SLOT_TAKEN_TEXT =
@@ -63,6 +68,8 @@ type AgendaData = {
   key: string;
   bookings: BookingRow[];
   profiles: Record<string, AdminProfileRow>;
+  /** Geblokkeerde uren, enkel als de lijst één dag toont. */
+  blocks: TimeBlockRow[];
 };
 
 type Counts = { requests: number; finish: number };
@@ -75,7 +82,12 @@ function hasStarted(booking: BookingRow): boolean {
   return hours * 60 + minutes <= now.minutes;
 }
 
-export default function AgendaTab() {
+/** Adres van het formulier 'Nieuwe afspraak', eventueel met een klant die al gekozen is. */
+export function newBookingHref(clientId?: string): string {
+  return adminHref('agenda', clientId ? `${NEW_PREFIX}-${clientId}` : NEW_PREFIX);
+}
+
+export default function AgendaTab({ detail }: { detail: string | null }) {
   const toast = useToast();
   const today = getSalonNow().dateKey;
   const [filter, setFilter] = useState<Filter>('today');
@@ -129,9 +141,19 @@ export default function AgendaTab() {
                 ? base.in('status', ['pending', 'confirmed']).lt('booking_date', today)
                 : base.eq('booking_date', selectedDate);
 
-      const { data: rows, error: bookingError } = await filtered
-        .order('booking_date', { ascending: true })
-        .order('start_time', { ascending: true });
+      const day = filter === 'today' ? today : filter === 'date' ? selectedDate : null;
+      const [{ data: rows, error: bookingError }, blockResult] = await Promise.all([
+        filtered
+          .order('booking_date', { ascending: true })
+          .order('start_time', { ascending: true }),
+        day
+          ? supabase
+              .from('time_blocks')
+              .select('*')
+              .or(`specific_date.eq.${day},day_of_week.eq.${new Date(`${day}T12:00:00`).getDay()}`)
+              .order('start_time', { ascending: true })
+          : null,
+      ]);
       if (cancelled) return;
       if (bookingError) {
         setError('Afspraken laden mislukt. Controleer je internetverbinding.');
@@ -162,7 +184,7 @@ export default function AgendaTab() {
       }
 
       setError(null);
-      setData({ key: viewKey, bookings, profiles });
+      setData({ key: viewKey, bookings, profiles, blocks: blockResult?.data ?? [] });
     }
 
     void load();
@@ -185,6 +207,8 @@ export default function AgendaTab() {
     }
     return [...byDate.entries()];
   }, [current, showCancelled]);
+
+  const profiles = current?.profiles ?? {};
 
   /** Overlapt deze afspraak met een andere actieve afspraak op dezelfde dag? Bij een fout: null. */
   async function overlaps(booking: BookingRow): Promise<boolean | null> {
@@ -245,15 +269,14 @@ export default function AgendaTab() {
     let message = SAVED_TEXT[status];
     let mailFailed = false;
     if (!undoing && (status === 'confirmed' || status === 'cancelled') && !hasStarted(booking)) {
-      const { data: mail, error: mailError } = await supabase.functions.invoke('notify-booking', {
-        body: { booking_id: booking.id, kind: status === 'confirmed' ? 'confirmed' : 'salon_cancelled' },
-      });
-      mailFailed = Boolean(mailError);
-      if (mailError) {
-        message = `${message} De mail naar de klant is niet verstuurd: laat het zelf even weten.`;
-      } else if (!mail?.skipped) {
-        message = `${message} De klant kreeg een mail.`;
-      }
+      const profile = booking.client_id ? profiles[booking.client_id] : undefined;
+      const mail = await mailClient(
+        booking.id,
+        status === 'confirmed' ? 'confirmed' : 'salon_cancelled',
+        contactOf(booking, profile).email,
+      );
+      mailFailed = mail.failed;
+      message = `${message} ${mail.text}`.trim();
     }
 
     setBusyId(null);
@@ -271,10 +294,44 @@ export default function AgendaTab() {
     reload();
   }
 
-  const profiles = current?.profiles ?? {};
+  async function eraseGuest(booking: BookingRow) {
+    setBusyId(booking.id);
+    const { error: eraseError } = await supabase.rpc('admin_erase_guest', { p_booking_id: booking.id });
+    setBusyId(null);
+    if (eraseError) {
+      toast(
+        eraseError.message.includes('GUEST_HAS_OPEN_BOOKING')
+          ? 'Deze klant heeft nog een geplande afspraak. Annuleer die eerst of rond ze af.'
+          : 'Wissen mislukt. Probeer opnieuw.',
+        { tone: 'error' },
+      );
+      return;
+    }
+    toast('Naam, nummer, mailadres en opmerkingen van deze klant zijn gewist.');
+    reload();
+  }
+
+  if (detail?.startsWith(NEW_PREFIX)) {
+    return (
+      <NewBooking
+        clientId={detail.slice(NEW_PREFIX.length + 1) || null}
+        onCreated={(date) => {
+          setSelectedDate(date);
+          setFilter(date === today ? 'today' : 'date');
+          reload();
+          goToAfterSave(adminHref('agenda'));
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
+      <a href={newBookingHref()} className={`${BUTTON_PRIMARY} w-full gap-2 sm:w-auto`}>
+        <Plus size={18} aria-hidden="true" />
+        Nieuwe afspraak
+      </a>
+
       <div role="group" aria-label="Toon afspraken" className="flex flex-wrap items-center gap-1.5">
         {FILTERS.map((option) => {
           const count =
@@ -345,6 +402,17 @@ export default function AgendaTab() {
           Agenda laden…
         </p>
       )}
+      {current !== null && current.blocks.length > 0 && (
+        <p className="text-sm text-primary/80">
+          Geblokkeerd:{' '}
+          {current.blocks
+            .map(
+              (block) =>
+                `${formatTime(block.start_time)}–${formatTime(block.end_time)}${block.note ? ` (${block.note})` : ''}`,
+            )
+            .join(', ')}
+        </p>
+      )}
       {current !== null && groups.length === 0 && (
         <div className={`${CARD_CLASS} space-y-4`}>
           <p className="text-primary/80">{EMPTY_TEXT[filter]}</p>
@@ -369,11 +437,13 @@ export default function AgendaTab() {
             {bookings.map((booking) => (
               <li key={booking.id}>
                 <BookingCard
-                  key={booking.status}
+                  key={`${booking.status}-${booking.booking_date}-${booking.start_time}`}
                   booking={booking}
                   profile={booking.client_id ? profiles[booking.client_id] : undefined}
                   busy={busyId === booking.id}
                   onStatus={(target, status) => void setStatus(target, status)}
+                  onMoved={reload}
+                  onEraseGuest={(target) => void eraseGuest(target)}
                 />
               </li>
             ))}
@@ -402,13 +472,24 @@ type BookingCardProps = {
   profile: AdminProfileRow | undefined;
   busy: boolean;
   onStatus: (booking: BookingRow, status: BookingStatus) => void;
+  onMoved: () => void;
+  onEraseGuest: (booking: BookingRow) => void;
 };
 
-function BookingCard({ booking, profile, busy, onStatus }: BookingCardProps) {
+function BookingCard({
+  booking,
+  profile,
+  busy,
+  onStatus,
+  onMoved,
+  onEraseGuest,
+}: BookingCardProps) {
+  const [moving, setMoving] = useState(false);
+  const [confirmErase, setConfirmErase] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const treatments = parseTreatments(booking.treatments);
   const hasAllergy = Boolean(profile?.allergies && profile.allergy_consent_at);
-  const phone = profile?.phone ?? null;
+  const { name, phone, email } = contactOf(booking, profile);
   const photoPaths = [booking.reference_now_path, booking.inspiration_path];
   const hasPhotos = photoPaths.some(Boolean);
   const parsedDesign = parseDesign(booking.nail_design);
@@ -439,7 +520,14 @@ function BookingCard({ booking, profile, busy, onStatus }: BookingCardProps) {
             {profile.full_name}
           </a>
         ) : (
-          <p className="font-medium text-primary">Klant zonder account</p>
+          <p className="font-medium text-primary">
+            {name}
+            {booking.guest_name && (
+              <span className="ml-2 rounded-full bg-taupe/30 px-2 py-0.5 text-xs font-medium text-primary">
+                Zonder account
+              </span>
+            )}
+          </p>
         )}
         {profile && profile.no_show_count > 0 && (
           <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">
@@ -476,7 +564,7 @@ function BookingCard({ booking, profile, busy, onStatus }: BookingCardProps) {
 
       {booking.client_notes && (
         <p className="rounded-2xl bg-canvas px-4 py-3 text-sm text-primary/85">
-          <span className="font-medium">Opmerking van de klant:</span> {booking.client_notes}
+          <span className="font-medium">Opmerking:</span> {booking.client_notes}
         </p>
       )}
 
@@ -501,24 +589,38 @@ function BookingCard({ booking, profile, busy, onStatus }: BookingCardProps) {
         </div>
       )}
 
+      {profile && booking.status !== 'cancelled' && (
+        <p
+          className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+            profile.photo_consent ? 'bg-accent-soft text-accent-dark' : 'bg-taupe/30 text-primary'
+          }`}
+        >
+          {profile.photo_consent ? "Foto's van het resultaat delen mag" : "Geen foto's van het resultaat delen"}
+        </p>
+      )}
+
       {hasPhotos && (
         <div className="space-y-3">
-          <span
-            className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
-              booking.photo_social_consent ? 'bg-accent-soft text-accent-dark' : 'bg-taupe/30 text-primary'
-            }`}
-          >
-            {booking.photo_social_consent ? 'IG-toestemming OK' : 'Niet delen op IG'}
-          </span>
           <PhotoThumbs paths={photoPaths} />
         </div>
       )}
 
-      {confirmCancel ? (
+      {moving ? (
+        <MoveBooking
+          booking={booking}
+          email={email}
+          onClose={() => setMoving(false)}
+          onMoved={onMoved}
+        />
+      ) : confirmCancel ? (
         <div className="space-y-3 rounded-2xl bg-red-50 p-4 text-sm text-red-900">
           <p>
             Deze afspraak annuleren?{' '}
-            {started ? '' : 'De klant krijgt meteen een mail en het uur komt weer vrij om te boeken.'}
+            {started
+              ? ''
+              : email
+                ? 'De klant krijgt meteen een mail en het uur komt weer vrij om te boeken.'
+                : 'Het uur komt weer vrij om te boeken. Er is geen mailadres: laat het de klant zelf weten.'}
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -570,6 +672,16 @@ function BookingCard({ booking, profile, busy, onStatus }: BookingCardProps) {
             <button
               type="button"
               disabled={busy}
+              onClick={() => setMoving(true)}
+              className={`${BUTTON_SECONDARY} flex-1`}
+            >
+              Verplaatsen
+            </button>
+          )}
+          {isOpen && (
+            <button
+              type="button"
+              disabled={busy}
               onClick={() => setConfirmCancel(true)}
               className={`${BUTTON_SECONDARY} flex-1`}
             >
@@ -593,6 +705,42 @@ function BookingCard({ booking, profile, busy, onStatus }: BookingCardProps) {
           )}
         </div>
       )}
+
+      {booking.guest_name &&
+        !isOpen &&
+        (confirmErase ? (
+          <div className="space-y-3 rounded-2xl bg-red-50 p-4 text-sm text-red-900">
+            <p>
+              Naam, nummer, mailadres en opmerkingen van {booking.guest_name} wissen, ook bij andere
+              afspraken met hetzelfde nummer? Dit kan niet ongedaan gemaakt worden.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onEraseGuest(booking)}
+                className={`${BUTTON_PRIMARY} !bg-red-700 hover:!bg-red-800`}
+              >
+                Ja, wissen
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmErase(false)}
+                className={BUTTON_SECONDARY}
+              >
+                Behouden
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmErase(true)}
+            className={`min-h-12 text-sm text-primary/80 underline underline-offset-4 ${FOCUS_RING}`}
+          >
+            Klantgegevens wissen
+          </button>
+        ))}
     </article>
   );
 }

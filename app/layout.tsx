@@ -71,6 +71,9 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Belise', statusBarStyle: 'default' },
 };
 
+// De mededelingsbanner staat op elke pagina en wordt elke minuut ververst.
+export const revalidate = 60;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="nl-BE" className={`${serif.variable} ${accent.variable} ${sans.variable}`}>

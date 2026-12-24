@@ -9,18 +9,20 @@ function supabaseOrigins() {
   }
 }
 const db = supabaseOrigins();
+// Botcontrole bij het inloggen: Cloudflare enkel toelaten als ze aanstaat.
+const captcha = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? ' https://challenges.cloudflare.com' : '';
 const isDev = process.env.NODE_ENV === 'development';
 
 // 'unsafe-inline' blijft nodig: Next.js zet eigen inline scripts in vooraf gebouwde pagina's.
 // Een nonce zou elke pagina dynamisch maken. De rest beperkt waar gegevens naartoe kunnen.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline'${captcha}${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${db.http}`,
   "font-src 'self' data:",
   `connect-src 'self' ${db.http} ${db.ws}${isDev ? ' ws:' : ''}`,
-  'frame-src https://www.google.com https://maps.google.com',
+  `frame-src https://www.google.com https://maps.google.com${captcha}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -39,12 +41,15 @@ const securityHeaders = [
 /**
  * Publieke basis-URL van de site.
  * Volgorde: NEXT_PUBLIC_SITE_URL (zelf ingesteld, bv. https://www.belise.be)
- * → URL (zet Netlify automatisch: het hoofddomein van de site)
+ * → URL (zet Netlify automatisch) of VERCEL_PROJECT_PRODUCTION_URL (zet Vercel automatisch)
  * → vaste terugvaloptie.
  * Wordt bij de build vastgelegd, zodat ook browsercode dezelfde waarde ziet.
  */
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL || process.env.URL || 'https://belise.netlify.app';
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`) ||
+  'https://belise.netlify.app';
 
 const nextConfig = {
   reactStrictMode: true,

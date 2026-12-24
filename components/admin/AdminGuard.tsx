@@ -4,9 +4,13 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { CAPTCHA_ENABLED } from '@/lib/captcha';
+import { needsSecondStep } from '@/lib/admin/mfa';
+import Captcha from '@/components/Captcha';
+import SecondStepForm from '@/components/admin/SecondStepForm';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, CARD_CLASS, INPUT_CLASS } from '@/lib/admin/ui';
 
-type GuardState = 'checking' | 'signed-out' | 'allowed';
+type GuardState = 'checking' | 'signed-out' | 'second-step' | 'offline' | 'allowed';
 
 type AdminGuardProps = {
   children: ReactNode;
@@ -23,6 +27,10 @@ export default function AdminGuard({ children }: AdminGuardProps) {
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  // Een bewijs van de botcontrole werkt één keer; een nieuwe key laadt een nieuwe controle.
+  const [captchaRound, setCaptchaRound] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,7 +56,15 @@ export default function AdminGuard({ children }: AdminGuardProps) {
         router.replace('/account');
         return;
       }
-      setState('allowed');
+
+      try {
+        const pending = await needsSecondStep();
+        if (!cancelled) setState(pending ? 'second-step' : 'allowed');
+      } catch {
+        // Niet weten of de tweede stap nodig is, mag nooit 'binnen' betekenen.
+        // Wie al binnen was, blijft staan: de database bewaakt de gegevens.
+        if (!cancelled) setState((current) => (current === 'allowed' ? current : 'offline'));
+      }
     }
 
     verify();
@@ -64,15 +80,22 @@ export default function AdminGuard({ children }: AdminGuardProps) {
 
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (CAPTCHA_ENABLED && !captchaToken) {
+      setLoginError('Wacht even tot de controle tegen spam klaar is en probeer het opnieuw.');
+      return;
+    }
     setSubmitting(true);
     setLoginError(null);
 
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
+      options: { captchaToken: captchaToken ?? undefined },
     });
 
     setSubmitting(false);
+    setCaptchaToken(null);
+    setCaptchaRound((round) => round + 1);
     if (error) {
       setLoginError('Inloggen mislukt. Controleer je e-mailadres en wachtwoord.');
     }
@@ -80,6 +103,23 @@ export default function AdminGuard({ children }: AdminGuardProps) {
 
   if (state === 'allowed') {
     return <>{children}</>;
+  }
+
+  if (state === 'second-step') {
+    return <SecondStepForm onSuccess={() => setState('allowed')} />;
+  }
+
+  if (state === 'offline') {
+    return (
+      <main className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6">
+        <p role="alert" className="text-sm text-primary/80">
+          Geen verbinding met de server.
+        </p>
+        <button type="button" onClick={() => window.location.reload()} className={BUTTON_PRIMARY}>
+          Opnieuw proberen
+        </button>
+      </main>
+    );
   }
 
   if (state === 'checking') {
@@ -127,13 +167,15 @@ export default function AdminGuard({ children }: AdminGuardProps) {
           </p>
         )}
 
+        <Captcha key={captchaRound} onToken={setCaptchaToken} />
+
         <button type="submit" disabled={submitting} className={`${BUTTON_PRIMARY} w-full`}>
           {submitting ? 'Bezig…' : 'Inloggen'}
         </button>
 
-        {/* Een account via /account heeft geen wachtwoord: die beheerder logt in met een maillink. */}
+        {/* Een account via /account heeft geen wachtwoord: die beheerder logt in met een code per mail. */}
         <Link href="/account?next=/admin" className={`${BUTTON_SECONDARY} w-full`}>
-          Inloggen met een link per e-mail
+          Inloggen met een code per e-mail
         </Link>
       </form>
     </main>

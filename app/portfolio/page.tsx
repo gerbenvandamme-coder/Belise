@@ -4,8 +4,8 @@ import { pageMetadata } from '@/lib/seo';
 import { pageSchema } from '@/lib/structuredData';
 import PageHeader from '@/components/PageHeader';
 import PortfolioGallery from '@/components/PortfolioGallery';
-import { fetchPortfolio, fetchPortfolioFrames, NO_FRAMES, type PortfolioEntry } from '@/lib/portfolio';
-import { loadCutouts, loadHairCutouts, type Cutout } from '@/lib/showcase';
+import { fetchPortfolioFrames, NO_FRAMES } from '@/lib/portfolio';
+import { loadPortfolioEntries } from '@/lib/portfolioEntries';
 import { createPublicSupabase } from '@/lib/supabasePublic';
 
 const TITLE = 'Portfolio | Belise Beauty Opwijk';
@@ -22,23 +22,10 @@ export const revalidate = 60;
 
 export default async function PortfolioPage() {
   const client = createPublicSupabase();
-  const [entries, frames] = client
-    ? await Promise.all([fetchPortfolio(client), fetchPortfolioFrames(client)])
-    : [[] as PortfolioEntry[], { ...NO_FRAMES }];
-
-  // Zolang een categorie nog geen foto's uit /admin heeft, tonen we de vaste uitgeknipte sets.
-  const fallback = (categoryId: PortfolioEntry['categoryId'], cutouts: Cutout[]): PortfolioEntry[] =>
-    entries.some((entry) => entry.categoryId === categoryId)
-      ? []
-      : cutouts.map((cutout, index) => ({
-          id: `showcase-${categoryId}-${index}`,
-          categoryId,
-          src: cutout.src,
-          title: cutout.name,
-          tags: [],
-          cutout: true,
-        }));
-  const fallbackEntries = [...fallback('nails', loadCutouts()), ...fallback('hair', loadHairCutouts())];
+  const [entries, frames] = await Promise.all([
+    loadPortfolioEntries(client),
+    client ? fetchPortfolioFrames(client) : NO_FRAMES,
+  ]);
 
   return (
     <main className="flex-1">
@@ -52,10 +39,10 @@ export default async function PortfolioPage() {
             </>
           }
         >
-          <p>Blader per behandeling door recente resultaten. Filter op stijl met de labels.</p>
+          <p>Tik op een foto om ze groot te zien. Met &quot;Boek iets als dit&quot; gaat ze als voorbeeld mee.</p>
         </PageHeader>
 
-        <PortfolioGallery entries={[...entries, ...fallbackEntries]} frames={frames} />
+        <PortfolioGallery entries={entries} frames={frames} />
       </section>
     </main>
   );

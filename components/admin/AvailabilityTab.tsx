@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
+import BookingWindowSettings from '@/components/admin/BookingWindowSettings';
 import Switch from '@/components/admin/Switch';
 import { useToast } from '@/components/admin/Toast';
+import BlocksSection from '@/components/admin/BlocksSection';
 import { adminHref } from '@/lib/admin/nav';
 import { supabase } from '@/lib/supabase';
 import { toDateKey } from '@/lib/schedule';
@@ -397,6 +399,8 @@ export default function AvailabilityTab() {
         </ul>
       </section>
 
+      <BlocksSection />
+
       <section aria-labelledby="override-heading" className="space-y-4">
         <h2 id="override-heading" className={SECTION_LABEL}>
           Verlof en losse dagen
@@ -564,6 +568,8 @@ export default function AvailabilityTab() {
           )}
         </form>
       </section>
+
+      <BookingWindowSettings />
     </div>
   );
 }

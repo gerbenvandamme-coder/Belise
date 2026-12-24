@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maakt productiefoto's van nagels en handen vrijstaand als transparante PNG's.
+"""Maakt productiefoto's van nagels en handen vrijstaand als transparante WebP's.
 
 Installatie:
     pip install rembg pillow onnxruntime
@@ -8,7 +8,7 @@ Gebruik (vanuit elke map):
     python scripts/process_nail_photos.py
 
 Invoer:  assets/raw_instagram/           (.jpg, .jpeg, .png, .webp)
-Uitvoer: public/assets/showcase_cutouts/ (transparante PNG's)
+Uitvoer: public/assets/showcase_cutouts/ (transparante WebP's)
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ SUPPORTED_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 
 # isnet-general-use geeft scherpere randen dan het standaardmodel u2net.
 MODEL_NAME = "isnet-general-use"
-MAX_SIZE = 1600  # maximale breedte en hoogte in pixels
+MAX_SIZE = 1000  # ruim genoeg voor een scherpe weergave op gsm; maximale breedte en hoogte in pixels
 
 
 def configure_console() -> None:
@@ -79,8 +79,8 @@ def process_file(path: Path, session) -> Path:
     # thumbnail verkleint alleen en behoudt de verhouding. Kleinere foto's blijven ongewijzigd.
     cropped.thumbnail((MAX_SIZE, MAX_SIZE), Image.Resampling.LANCZOS)
 
-    output_path = OUTPUT_DIR / f"{path.stem}.png"
-    cropped.save(output_path, format="PNG", optimize=True)
+    output_path = OUTPUT_DIR / f"{path.stem}.webp"
+    cropped.save(output_path, format="WEBP", quality=82, method=6)
     return output_path
 
 
@@ -101,7 +101,7 @@ def main() -> int:
     seen_stems: set[str] = set()
 
     for path in files:
-        # set_01.jpg en set_01.png zouden allebei set_01.png worden. Die tweede slaan we over.
+        # set_01.jpg en set_01.png zouden allebei set_01.webp worden. Die tweede slaan we over.
         if path.stem.lower() in seen_stems:
             print(f"✗ Overgeslagen: {path.name} (dezelfde bestandsnaam bestaat al met een andere extensie)")
             failed += 1

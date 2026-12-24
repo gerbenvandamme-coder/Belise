@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database, ServiceRow } from '@/lib/database.types';
+import type { Database, ServiceGroupRow, ServiceRow, ServiceRuleRow } from '@/lib/database.types';
 import {
   LENGTH_OPTIONS,
   TREATMENT_CATEGORIES,
@@ -42,8 +42,26 @@ function readPerLength(
   return result;
 }
 
-function rowToTreatment(row: ServiceRow): TreatmentItem | null {
-  const base = { id: row.id, title: row.title, group: row.group_name ?? undefined };
+/** Teksten en regels uit /admin. Null als ze niet geladen konden worden: dan geldt de terugval in de code. */
+type Extras = {
+  groups: readonly ServiceGroupRow[] | null;
+  rules: readonly ServiceRuleRow[] | null;
+};
+
+function rowToTreatment(row: ServiceRow, { groups, rules }: Extras): TreatmentItem | null {
+  const group = groups?.find(
+    (entry) => entry.category_id === row.category_id && entry.name === (row.group_name ?? ''),
+  );
+  const base = {
+    id: row.id,
+    title: row.title,
+    group: row.group_name ?? undefined,
+    note: row.description ?? undefined,
+    info: groups ? { description: group?.description ?? '', tips: group?.tips ?? [] } : undefined,
+    rules: rules
+      ?.filter((rule) => rule.service_ids.includes(row.id))
+      .map((rule) => ({ id: rule.id, reason: rule.reason, ids: rule.service_ids })),
+  };
 
   if (row.length_pricing) {
     const price = readPerLength(row.length_pricing, 'price_euro', null);
@@ -63,7 +81,7 @@ function rowToTreatment(row: ServiceRow): TreatmentItem | null {
 }
 
 /** Zet rijen uit public.services om naar categorieën. Titels en foto's per categorie blijven vast. */
-export function rowsToCategories(rows: readonly ServiceRow[]): TreatmentCategory[] {
+export function rowsToCategories(rows: readonly ServiceRow[], extras: Extras): TreatmentCategory[] {
   const active = rows
     .filter((row) => row.is_active)
     .slice()
@@ -73,7 +91,7 @@ export function rowsToCategories(rows: readonly ServiceRow[]): TreatmentCategory
     ...category,
     treatments: active
       .filter((row) => row.category_id === category.id)
-      .map(rowToTreatment)
+      .map((row) => rowToTreatment(row, extras))
       .filter((item): item is TreatmentItem => item !== null),
   }));
 }
@@ -86,9 +104,13 @@ export async function fetchTreatmentCategories(
   client: SupabaseClient<Database>,
 ): Promise<readonly TreatmentCategory[]> {
   try {
-    const { data, error } = await client.from('services').select('*');
+    const [{ data, error }, groups, rules] = await Promise.all([
+      client.from('services').select('*'),
+      client.from('service_groups').select('*'),
+      client.from('service_rules').select('*').order('sort_order', { ascending: true }),
+    ]);
     if (error || !data || data.length === 0) return TREATMENT_CATEGORIES;
-    return rowsToCategories(data as ServiceRow[]);
+    return rowsToCategories(data as ServiceRow[], { groups: groups.data, rules: rules.data });
   } catch {
     return TREATMENT_CATEGORIES;
   }
