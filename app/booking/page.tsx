@@ -1236,9 +1236,14 @@ function BookingFlow() {
   );
 }
 
+/** Houdt de voettekst buiten beeld tot het formulier er staat, zodat de pagina niet verspringt. */
+function BookingPlaceholder() {
+  return <main aria-busy="true" className="min-h-screen flex-1" />;
+}
+
 export default function BookingPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<BookingPlaceholder />}>
       <BookingFlow />
     </Suspense>
   );

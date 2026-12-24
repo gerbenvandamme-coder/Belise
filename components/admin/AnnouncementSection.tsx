@@ -55,7 +55,7 @@ export default function AnnouncementSection() {
     );
     setSaving(false);
 
-    setStatus(error ? 'Opslaan mislukt. Probeer opnieuw.' : 'Banner opgeslagen.');
+    setStatus(error ? 'Opslaan mislukt. Probeer opnieuw.' : 'Banner opgeslagen. Binnen een minuut op de website.');
   }
 
   return (
