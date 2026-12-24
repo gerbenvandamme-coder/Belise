@@ -36,7 +36,7 @@ export default async function HomePage() {
           <span aria-hidden="true" className="h-px w-8 bg-accent" />
           Beautysalon · Opwijk
         </p>
-        <div className="mt-6 grid items-center gap-10 lg:mt-0 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
+        <div className="mt-6 grid items-center gap-10 lg:mt-5 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
           <div>
           <h1 className="relative isolate max-w-full font-serif leading-none text-stone-900">
             {/* Zachte lichte waas achter de titel, zodat de marmeraders het logo niet doorkruisen. */}
