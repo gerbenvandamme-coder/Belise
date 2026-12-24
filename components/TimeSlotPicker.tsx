@@ -56,9 +56,13 @@ export default function TimeSlotPicker({
 
   if (result?.key !== requestKey) {
     return (
-      <p role="status" className="text-sm text-primary/70">
-        Beschikbare uren laden...
-      </p>
+      <div role="status" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <span className="sr-only">Beschikbare uren laden...</span>
+        {/* Evenveel plaatshouders als er net uren stonden, zodat de pagina niet verspringt. */}
+        {Array.from({ length: result?.slots.length || 6 }, (_, index) => (
+          <span key={index} aria-hidden="true" className="slot-skeleton h-10 rounded-full bg-card ring-1 ring-taupe/30" />
+        ))}
+      </div>
     );
   }
 
@@ -79,7 +83,7 @@ export default function TimeSlotPicker({
   }
 
   return (
-    <div role="group" aria-label="Beschikbare starturen" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+    <div role="group" aria-label="Beschikbare starturen" className="swap-in grid grid-cols-3 gap-2 sm:grid-cols-4">
       {result.slots.map((slot) => {
         const selected = slot === selectedTime;
         return (

@@ -13,7 +13,7 @@ export default function FaqSection() {
       </h2>
       <div className="mt-10 divide-y divide-taupe/30 rounded-[1.75rem] bg-card px-6 ring-1 ring-taupe/25">
         {FAQ.map((item) => (
-          <details key={item.question} className="group">
+          <details key={item.question} className="faq-item group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-serif text-lg text-stone-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
               {item.question}
               <span

@@ -8,7 +8,7 @@ import type { Cutout } from '@/lib/showcase';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent';
 const CARD =
-  'reveal ease-luxe group relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-[2rem] p-7 transition-[transform,box-shadow] duration-500 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8';
+  'reveal ease-luxe group relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-[2rem] p-7 transition-[transform,box-shadow] duration-500 hover:-translate-y-1 active:scale-[0.985] active:duration-150 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:p-8';
 // Eén warme kleurfamilie in effen vlakken, van diep rozenhout (belangrijkst) naar ivoor.
 const TONE = {
   rosewood: `${CARD} shadow-luxe-lg bg-[#7A4652] text-canvas hover:shadow-luxe-lg`,
@@ -61,9 +61,9 @@ export default function HomeCrossroads({
 
   return (
     <section aria-labelledby="crossroads-heading" className="mx-auto max-w-7xl px-6 pb-20 lg:px-8 lg:pb-28">
-      <div className="reveal max-w-2xl">
+      <div className="max-w-2xl">
         <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.1em] text-accent-dark">
-          <span aria-hidden="true" className="h-px w-8 bg-accent" />
+          <span aria-hidden="true" className="stroke-view h-px w-8 bg-accent" />
           Ontdek Belise
         </p>
         <h2
