@@ -564,10 +564,14 @@ function BookingFlow() {
 
   // Nieuwe stap op gsm: begin bovenaan en geef schermlezers de titel van de stap.
   const shownStep = useRef(step);
+  // Vooruit komt de stap van rechts, terug van links. Leeg bij het eerste laden en op desktop.
+  const [stepMotion, setStepMotion] = useState('');
   useLayoutEffect(() => {
     if (shownStep.current === step) return;
+    const forward = step > shownStep.current;
     shownStep.current = step;
     if (isDesktop()) return;
+    setStepMotion(forward ? 'slide-next' : 'slide-prev');
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.getElementById(`step-heading-${step}`)?.focus({ preventScroll: true });
   }, [step]);
@@ -582,7 +586,7 @@ function BookingFlow() {
     else if (desktop || step === 1) goToStep(2);
     else scrollToSection(date ? 'step-time' : 'step-2');
   };
-  const stepClass = (own: BookingStep) => (step === own ? '' : 'hidden lg:block');
+  const stepClass = (own: BookingStep) => (step === own ? stepMotion : 'hidden lg:block');
 
   const moment = date && time ? `${MOMENT_FORMAT.format(date)} om ${time}` : null;
   // Zegt wat er nog ontbreekt, zodat een grijze knop nooit onverklaard blijft.
