@@ -1,0 +1,93 @@
+'use client';
+
+import { useEffect, useId, useState, type CSSProperties } from 'react';
+
+/** Het woord "Beauty" in Playfair Display Italic (OFL), als contour: 1000 eenheden = 1em, basislijn op y = 800. */
+const LETTERS =
+  'M412 93Q507 93 554 128Q600 163 600 221Q600 272 570 312Q540 353 493 382Q446 410 395 426Q487 441 523 486Q559 530 559 589Q559 643 533 682Q507 722 464 748Q421 774 368 787Q315 800 261 800Q223 800 182 798Q141 797 89 797Q66 797 43 798Q20 798 0 798Q-19 799 -33 800L-29 780Q5 778 24 772Q43 766 54 748Q65 730 74 694L206 198Q213 168 214 150Q215 131 200 122Q186 112 147 112L152 92Q166 93 185 94Q204 94 226 94Q249 95 271 95Q306 95 340 94Q375 93 412 93ZM222 441 226 424H304Q365 424 409 396Q453 369 477 324Q501 279 501 228Q501 169 476 140Q450 112 393 112Q349 112 331 126Q313 139 302 183L167 694Q159 724 158 742Q158 761 171 769Q184 777 218 777Q306 777 358 753Q411 729 435 684Q459 638 459 574Q459 532 444 502Q429 473 398 457Q366 441 316 441Z M716 573Q772 554 818 536Q863 517 890 496Q926 467 947 426Q968 385 968 336Q968 307 964 299Q960 291 952 291Q927 291 898 313Q869 335 841 374Q813 412 790 461Q766 510 752 566Q738 621 738 676Q738 727 757 750Q776 772 807 772Q843 772 883 750Q923 728 961 672L977 680Q958 713 927 744Q896 775 858 794Q819 814 776 814Q736 814 706 798Q676 782 660 750Q644 719 644 673Q644 630 660 576Q676 523 706 470Q735 416 776 371Q817 326 867 299Q917 272 974 272Q1005 272 1026 288Q1048 305 1048 338Q1048 378 1024 412Q1001 447 962 476Q924 504 879 526Q834 548 791 564Q748 580 715 590Z M1193 782Q1217 782 1248 752Q1279 721 1311 669Q1343 617 1370 551Q1397 485 1413 414L1396 522Q1358 628 1320 692Q1282 757 1243 786Q1204 814 1164 814Q1117 814 1094 780Q1070 746 1070 693Q1070 645 1086 588Q1102 532 1130 476Q1159 420 1196 374Q1233 328 1276 300Q1320 272 1365 272Q1400 272 1418 306Q1437 341 1426 403L1415 409Q1422 356 1408 324Q1394 291 1362 291Q1336 291 1308 316Q1279 342 1252 386Q1226 429 1204 483Q1183 537 1170 594Q1158 652 1158 705Q1158 748 1168 765Q1177 782 1193 782ZM1445 286Q1469 285 1493 282Q1517 279 1537 272L1412 714Q1410 723 1406 738Q1403 752 1406 764Q1410 776 1427 776Q1447 776 1466 754Q1485 732 1504 674L1516 637H1535L1510 710Q1496 750 1476 772Q1457 795 1436 804Q1415 814 1395 814Q1356 814 1340 788Q1327 765 1333 734Q1339 704 1347 673Z M1981 454Q1945 554 1912 623Q1879 692 1846 734Q1814 776 1780 795Q1747 814 1711 814Q1667 814 1647 794Q1627 774 1627 740Q1627 706 1641 663L1738 371Q1748 341 1745 325Q1742 309 1722 309Q1703 309 1684 330Q1666 351 1645 411L1632 448H1613L1638 375Q1653 333 1674 311Q1694 289 1716 280Q1739 272 1759 272Q1803 272 1818 292Q1832 313 1828 345Q1825 377 1813 412L1718 698Q1690 782 1740 782Q1764 782 1791 760Q1818 739 1846 698Q1874 658 1902 602Q1929 545 1954 476Q1980 406 2001 326ZM1978 715Q1971 742 1972 760Q1972 777 1992 777Q2014 777 2032 754Q2051 730 2070 675L2083 638H2102L2077 711Q2063 753 2042 775Q2022 797 2000 806Q1977 814 1956 814Q1940 814 1926 807Q1912 800 1905 787Q1897 770 1900 744Q1902 718 1913 674L2011 286Q2036 285 2060 282Q2083 279 2102 272Z M2526 286 2523 306H2212L2217 286ZM2272 715Q2263 748 2276 762Q2290 777 2312 777Q2334 777 2356 758Q2379 739 2401 677L2415 638H2434L2413 701Q2391 766 2356 790Q2322 814 2276 814Q2235 814 2214 796Q2192 779 2188 747Q2184 715 2196 674L2351 134Q2375 133 2398 130Q2422 127 2441 120Z M2770 760 2703 833 2627 373Q2622 342 2615 330Q2608 318 2595 318Q2584 318 2570 336Q2556 353 2536 410L2523 447H2504L2529 374Q2550 313 2581 292Q2612 272 2644 272Q2675 272 2692 292Q2709 311 2716 364ZM2551 941Q2594 918 2642 878Q2691 839 2743 772Q2802 697 2850 604Q2899 510 2918 415Q2902 406 2884 392Q2865 379 2853 360Q2841 342 2842 319Q2844 296 2858 284Q2872 272 2893 272Q2920 272 2932 292Q2945 313 2945 353Q2945 404 2928 462Q2911 521 2882 581Q2854 641 2819 696Q2784 752 2748 797Q2732 817 2704 847Q2676 877 2638 908Q2599 940 2551 963Q2521 977 2500 982Q2478 988 2464 988Q2444 988 2429 978Q2414 967 2414 947Q2414 925 2430 914Q2447 902 2468 902Q2491 902 2512 914Q2532 926 2551 941Z';
+
+/** Penseelstreken over de middellijn van de letters, in schrijfvolgorde. Tijden in ms, samen 1.5 s. */
+const STROKES = [
+  { d: 'M150 105 L240 110 C260 140 250 180 235 240 L125 680 C105 770 70 790 -30 795', width: 170, delay: 0, duration: 152 },
+  { d: 'M200 105 H430 C590 110 580 290 480 370 C420 420 340 430 210 430 H400 C550 450 550 640 455 720 C380 790 300 790 90 790', width: 150, delay: 122, duration: 260 },
+  { d: 'M750 575 C930 520 1020 400 1010 320 C1000 250 930 260 860 320 C730 440 690 580 690 680 C690 830 850 840 975 680', width: 130, delay: 330, duration: 212 },
+  { d: 'M1450 380 C1430 250 1330 270 1260 340 C1150 450 1110 600 1110 690 C1110 830 1220 840 1330 640 C1400 510 1440 400 1470 300', width: 130, delay: 500, duration: 212 },
+  { d: 'M1500 285 L1375 710 C1360 810 1470 850 1525 640', width: 120, delay: 669, duration: 133 },
+  { d: 'M1625 445 C1680 270 1830 220 1800 350 L1680 680 C1650 840 1790 830 1900 640 C1970 510 2010 400 2030 310', width: 130, delay: 775, duration: 215 },
+  { d: 'M2070 285 L1940 710 C1930 810 2030 850 2090 640', width: 120, delay: 947, duration: 133 },
+  { d: 'M2400 130 L2235 690 C2220 830 2380 850 2425 640', width: 130, delay: 1054, duration: 158 },
+  { d: 'M2205 296 H2530', width: 50, delay: 1180, duration: 71 },
+  { d: 'M2510 445 C2560 280 2660 220 2680 370 L2745 810', width: 130, delay: 1237, duration: 135 },
+  { d: 'M2880 320 C2990 330 2930 560 2745 810 C2650 920 2560 990 2460 945', width: 140, delay: 1346, duration: 154 },
+];
+
+/** Blijft staan zolang de bezoeker op de site rondklikt: terug naar home speelt de animatie niet opnieuw. */
+let played = false;
+
+/**
+ * "Beauty" dat één keer letter per letter gelakt wordt, met een natte glans die het penseel volgt.
+ * Neemt lettergrootte en kleur over van de ouder (1em hoog). Beweegt enkel met CSS: zonder animatie,
+ * of met "minder beweging", staat het woord er meteen volledig. Zie .lacquer-* in globals.css.
+ */
+export default function BeautyLacquer({ className = '' }: { className?: string }) {
+  const id = useId();
+  const [animate] = useState(() => !played);
+  useEffect(() => {
+    played = true;
+  }, []);
+
+  const timing = (stroke: (typeof STROKES)[number]) =>
+    ({ '--delay': `${stroke.delay}ms`, '--duration': `${stroke.duration}ms` }) as CSSProperties;
+
+  return (
+    <span className={`inline-block ${className}`}>
+      <span className="sr-only">Beauty</span>
+      <svg
+        aria-hidden="true"
+        viewBox="0 -115.5 2968 1000"
+        className={`block h-[1em] w-[2.968em] overflow-visible ${animate ? 'lacquer-play' : ''}`}
+      >
+        <defs>
+          <mask id={`${id}-streken`} maskUnits="userSpaceOnUse" x="-120" y="0" width="3220" height="1100">
+            {STROKES.map((stroke) => (
+              <path
+                key={stroke.d}
+                d={stroke.d}
+                pathLength={1}
+                className="lacquer-stroke"
+                style={timing(stroke)}
+                fill="none"
+                stroke="#fff"
+                strokeWidth={stroke.width}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ))}
+          </mask>
+          <clipPath id={`${id}-letters`}>
+            <path d={LETTERS} />
+          </clipPath>
+        </defs>
+        <path d={LETTERS} fill="currentColor" mask={`url(#${id}-streken)`} />
+        {animate && (
+          <g clipPath={`url(#${id}-letters)`}>
+            {STROKES.map((stroke) => (
+              <path
+                key={stroke.d}
+                d={stroke.d}
+                pathLength={1}
+                className="lacquer-gloss"
+                style={timing(stroke)}
+                fill="none"
+                stroke="#fff"
+                strokeWidth={26}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ))}
+          </g>
+        )}
+      </svg>
+    </span>
+  );
+}
