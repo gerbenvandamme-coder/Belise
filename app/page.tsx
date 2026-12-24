@@ -10,7 +10,7 @@ import { SALON } from '@/lib/salon';
 import { SITE_DESCRIPTION } from '@/lib/site';
 import { TREATMENT_CATEGORIES, visibleCategories } from '@/lib/treatments';
 import { fetchTreatmentCategories } from '@/lib/services';
-import { loadCutouts } from '@/lib/showcase';
+import { loadCutouts, loadHairCutouts } from '@/lib/showcase';
 import { createPublicSupabase } from '@/lib/supabasePublic';
 import { fetchSiteContent } from '@/lib/siteContent';
 
@@ -154,6 +154,8 @@ export default async function HomePage() {
       <HomeCrossroads
         categoryTitles={categories.map((category) => category.title)}
         cutouts={loadCutouts()}
+        hairCutouts={loadHairCutouts()}
+        ownerCutout={site.heroCutout}
         ownerPhoto={site.aboutPhoto}
       />
     </main>
