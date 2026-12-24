@@ -897,7 +897,7 @@ function BookingFlow() {
                 onChange={(event) => updateField('clientNotes', event.target.value)}
                 className={INPUT_CLASS}
               />
-              <span className="mt-2 block text-xs font-normal leading-relaxed text-primary/60">
+              <span className="mt-2 block text-xs font-normal leading-relaxed text-primary/70">
                 Allergie of andere gezondheidsinformatie? Zet die niet hier, maar bij{' '}
                 <Link
                   href="/account"
