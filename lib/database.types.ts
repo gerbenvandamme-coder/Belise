@@ -26,16 +26,20 @@ export type ProfileRow = {
   no_show_count: number;
   /** Manuele blokkade voor online boeken (enkel de salon zet dit aan of uit). */
   online_booking_blocked: boolean;
-  /** Toestemming om foto's van het resultaat te delen (portfolio, Instagram). */
+  /** De enige fototoestemming (portfolio en Instagram). De klant beheert ze zelf in Mijn gegevens. */
   photo_consent: boolean;
+  /** Laatste wijziging: gegeven als photo_consent waar is, anders ingetrokken. Gezet door de database. */
   photo_consent_at: string | null;
+  photo_consent_by: 'client' | 'salon' | null;
+  /** Klant trok de toestemming in; de salon moet Instagram nog nakijken. */
+  photo_withdrawal_open: boolean;
   created_at: string;
 };
 
 /** Wat de klant-UI ziet: geen interne salonvelden. */
 export type ClientOwnProfileRow = Omit<
   ProfileRow,
-  'hair_color_formula' | 'nail_preferences' | 'internal_notes' | 'no_show_count' | 'photo_consent' | 'photo_consent_at' | 'online_booking_blocked'
+  'hair_color_formula' | 'nail_preferences' | 'internal_notes' | 'no_show_count' | 'photo_consent_by' | 'photo_withdrawal_open' | 'online_booking_blocked'
 >;
 
 export type AdminProfileRow = ProfileRow;
@@ -51,6 +55,7 @@ export type BookingRow = {
   status: BookingStatus;
   reference_now_path: string | null;
   inspiration_path: string | null;
+  /** Vinkje bij het boeken. Telt niet voor delen: kijk naar profiles.photo_consent. */
   photo_social_consent: boolean;
   client_notes: string | null;
   /** Ontwerp uit /designer, gevalideerd in de database. */

@@ -211,8 +211,9 @@ export default function TermsPage() {
 
       <LegalSection title="10. Foto's">
         <p>
-          Belise deelt enkel foto&apos;s van je resultaat op sociale media als je daar uitdrukkelijk
-          toestemming voor gaf. Je kunt die toestemming altijd intrekken. Lees meer in onze{' '}
+          Belise toont enkel foto&apos;s van je resultaat in het portfolio of op Instagram als je daar
+          uitdrukkelijk toestemming voor gaf. Je kunt die toestemming altijd zelf intrekken bij Mijn
+          gegevens in je account. Lees meer in onze{' '}
           <Link href="/privacy" className="text-accent-dark underline underline-offset-4">
             privacyverklaring
           </Link>

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, Clock, Loader2, X } from 'lucide-react';
 import BookingCalendar from '@/components/BookingCalendar';
 import PageHeader from '@/components/PageHeader';
+import PhotoConsentCheckbox from '@/components/PhotoConsentCheckbox';
 import PhotoDropzone from '@/components/PhotoDropzone';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
 import { describeDesign } from '@/lib/bookings/design';
@@ -101,7 +102,7 @@ const STATIC_BOOKABLE_BY_ID = buildBookableIndex(TREATMENT_CATEGORIES);
 
 type FormValues = {
   clientNotes: string;
-  /** Toestemming om foto's van het resultaat op Instagram te delen. Standaard uit. */
+  /** Toestemming om foto's van het resultaat te delen. Standaard uit; de database zet ze in het profiel. */
   photoSocialConsent: boolean;
   /** Uitdrukkelijk verzoek om uitvoering binnen de herroepingstermijn (art. VI.49 WER). */
   earlyPerformanceConsent: boolean;
@@ -965,20 +966,11 @@ function BookingFlow() {
               </>
             )}
 
-            <label className="flex items-start gap-3 text-sm leading-relaxed text-primary/80">
-              <input
-                name="photoSocialConsent"
-                type="checkbox"
-                checked={form.photoSocialConsent}
-                onChange={(event) => updateField('photoSocialConsent', event.target.checked)}
-                className={`mt-0.5 h-4 w-4 shrink-0 rounded border-taupe/60 accent-accent ${FOCUS_RING}`}
-              />
-              <span>
-                Ik geef toestemming om foto's van het resultaat van mijn behandeling te delen op de
-                Instagram van Belise. (optioneel, je kunt dit altijd intrekken met een bericht aan
-                de salon)
-              </span>
-            </label>
+            <PhotoConsentCheckbox
+              userId={userId}
+              checked={form.photoSocialConsent}
+              onChange={(checked) => updateField('photoSocialConsent', checked)}
+            />
 
             <label className="flex items-start gap-3 text-sm leading-relaxed text-primary/80">
               <input
