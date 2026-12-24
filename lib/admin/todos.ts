@@ -58,7 +58,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         steps: [
           'Supabase → SQL Editor, de bestanden uit supabase/migrations/ in deze volgorde uitvoeren:',
           '1 init_belise · 2 whitelist_availability · 3 whitelist_create_booking · 4 admin_services_site_settings',
-          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails',
+          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails · dan de bestanden van 20261224',
           'Alles is herhaalbaar: opnieuw uitvoeren kan geen kwaad.',
         ],
         where: 'Supabase → SQL Editor',

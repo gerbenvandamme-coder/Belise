@@ -69,7 +69,17 @@ export default function Footer() {
 
       <div className="border-t border-taupe/30">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 py-6 text-xs text-primary/60 sm:flex-row lg:px-8">
-          <p>© {year} {SALON.name}. Alle rechten voorbehouden.</p>
+          <div className="space-y-1 text-center sm:text-left">
+            <p>© {year} {SALON.name}. Alle rechten voorbehouden.</p>
+            {/* Verplichte identificatie: art. III.74 en XII.6 WER. */}
+            <p>
+              {SALON.legal.ownerName}, {SALON.legal.legalForm} · Ondernemingsnummer (btw) {`BE\u00a0${SALON.legal.enterpriseNumber}`} ·{' '}
+              <a href={`mailto:${SALON.legal.email}`} className="hover:text-accent-dark hover:underline">
+                {SALON.legal.email}
+              </a>
+            </p>
+            <p>De sfeerbeelden bij de behandelingen zijn gemaakt met AI.</p>
+          </div>
           <nav aria-label="Juridisch" className="flex gap-5">
             <Link href="/algemene-voorwaarden" className="hover:text-accent-dark hover:underline">
               Algemene voorwaarden

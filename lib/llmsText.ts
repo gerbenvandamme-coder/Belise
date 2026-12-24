@@ -61,7 +61,7 @@ export async function buildLlmsFullTxt(): Promise<string> {
     '',
     `> ${SITE_DESCRIPTION}`,
     '',
-    `Laatst bijgewerkt: ${CONTENT_UPDATED}. Prijzen in euro; Belise is vrijgesteld van btw. Richtprijzen: de definitieve prijs hangt af van lengte, design en het verwijderen van een oude set.`,
+    `Laatst bijgewerkt: ${CONTENT_UPDATED}. Prijzen in euro; Belise is vrijgesteld van btw. De prijs op het moment van boeken geldt. Voor nagels uit een andere salon komt er een supplement bij (zie de prijslijst).`,
     '',
     '## Over de salon',
     'Belise is een beautysalon in Opwijk (Vlaams-Brabant, België). Elke behandeling gebeurt op afspraak, zodat er tijd is voor persoonlijk advies. Klanten boeken en beheren hun afspraken online met een account; bij het boeken kunnen ze foto\'s van hun huidige nagels of een inspiratiebeeld toevoegen.',
