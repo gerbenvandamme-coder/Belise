@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { safeNextPath } from '@/lib/authRedirect';
+import PhotoConsentToggle from '@/components/PhotoConsentToggle';
 import ProfileEditor from '@/components/ProfileEditor';
 
 type Mode = 'login' | 'register';
@@ -205,6 +206,7 @@ function AccountFlow() {
           <h2 id="gegevens-heading" className="font-serif text-2xl text-stone-900">Mijn gegevens</h2>
           <div aria-hidden="true" className="hairline my-5 h-px" />
           <ProfileEditor />
+          <PhotoConsentToggle />
         </section>
 
         <div className="mt-8 flex justify-center">

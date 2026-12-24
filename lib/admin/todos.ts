@@ -51,14 +51,14 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
       },
       {
         id: 'migraties',
-        title: 'Databasestructuur installeren (12 migraties)',
+        title: 'Databasestructuur installeren (14 migraties)',
         owner: 'ontwikkelaar',
         priority: 1,
         why: 'Maakt de tabellen, beveiligingsregels en opslagmappen aan.',
         steps: [
           'Supabase → SQL Editor, de bestanden uit supabase/migrations/ in deze volgorde uitvoeren:',
           '1 init_belise · 2 whitelist_availability · 3 whitelist_create_booking · 4 admin_services_site_settings',
-          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails · 12 avg_wissen_en_allergie · 13 beveiliging_en_rechten',
+          '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails · 12 avg_wissen_en_allergie · 13 beveiliging_en_rechten · 14 fototoestemming',
           'Voer elk bestand één keer uit. Nummer 4 later opnieuw uitvoeren zet verwijderde behandelingen terug; nummer 5, 6 of 10 zet oudere regels terug.',
         ],
         where: 'Supabase → SQL Editor',
@@ -334,7 +334,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         priority: 2,
         why: 'De ontwikkelaar kan bij technisch werk klantgegevens zien. De AVG vraagt dan een schriftelijke overeenkomst (art. 28).',
         steps: [
-          'Ontwikkelaar bezorgt een korte verwerkersovereenkomst.',
+          'Het concept staat klaar in het Belise-project op Claude: gegevens van de ontwikkelaar invullen, laten nalezen door een advocaat en samen tekenen.',
           'Later: aparte rol "support" met enkel toegang tot website-inhoud, en tijdelijke toegang tot klantgegevens die de eigenares zelf aan- en uitzet.',
         ],
       },

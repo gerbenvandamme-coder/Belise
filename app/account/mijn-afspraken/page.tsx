@@ -159,12 +159,6 @@ function BookingCard({
         </div>
       )}
 
-      {booking.photo_social_consent && (
-        <p className="mt-4 text-xs text-primary/60">
-          Je gaf toestemming om foto's van het resultaat op Instagram te delen.
-        </p>
-      )}
-
       {canCancel && (
         <CancelBookingPanel
           booking={booking}
