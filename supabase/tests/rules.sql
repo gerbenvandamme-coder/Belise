@@ -43,6 +43,8 @@ begin;
 select tests.login('anon');
 select tests.ok((select count(id) from public.portfolio_items) = 1, 'bezoeker ziet enkel gepubliceerde foto''s');
 select tests.fails('select client_id from public.portfolio_items', 'permission denied%', 'client_id verborgen voor bezoekers');
+select tests.fails('select note from public.date_overrides', 'permission denied%', 'notities dicht voor bezoekers');
+select tests.ok((select count(specific_date) from public.date_overrides where is_available) = 0, 'sluitingsdagen leesbaar voor bezoekers');
 select tests.fails('select * from public.profiles', 'permission denied%', 'profielen dicht voor bezoekers');
 select tests.fails('select * from public.bookings', 'permission denied%', 'afspraken dicht voor bezoekers');
 rollback;

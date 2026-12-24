@@ -8,6 +8,7 @@
 --  5. Een geannuleerde afspraak kan niet opnieuw actief worden als het uur intussen bezet is.
 --  6. Mails na een herroeping worden geteld, zoals de andere boekingsmails.
 --  7. Opslag: maximumgrootte, enkel afbeeldingen en vaste bestandsnamen.
+--  8. Interne notities bij sluitingsdagen niet leesbaar zonder account.
 -- Draai dit NA 20261222_boekingsmails.sql. Herhaalbaar.
 
 -- 1. Portfolio ------------------------------------------------------------------
@@ -244,3 +245,10 @@ create policy "booking-references: klant uploadt in eigen map"
     and (storage.foldername(name))[1] = auth.uid()::text
     and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/(now|inspiration)\.webp$'
   );
+
+-- 8. Notities bij sluitingsdagen ------------------------------------------------------
+-- Bezoekers hebben enkel de datum en de uren nodig. Ingelogde klanten kunnen de notitie via de API
+-- nog lezen: kolomrechten maken geen verschil tussen klant en beheerder. Zet er niets privé in.
+
+revoke select on public.date_overrides from anon;
+grant select (id, specific_date, is_available, start_time, end_time) on public.date_overrides to anon;
