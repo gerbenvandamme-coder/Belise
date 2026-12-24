@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type KeyboardEvent, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import WorkPhoto from '@/components/WorkPhoto';
@@ -44,7 +44,11 @@ export default function PortfolioLightbox({
     };
   }, []);
 
-  const move = (delta: number) => onChange((index + delta + items.length) % items.length);
+  const [photoMotion, setPhotoMotion] = useState('');
+  const move = (delta: number) => {
+    setPhotoMotion(delta > 0 ? 'slide-next' : 'slide-prev');
+    onChange((index + delta + items.length) % items.length);
+  };
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (items.length < 2) return;
@@ -73,17 +77,17 @@ export default function PortfolioLightbox({
         if (event.target === event.currentTarget) onClose();
       }}
       onKeyDown={handleKeyDown}
-      className="swap-in m-auto w-[calc(100vw-1.5rem)] max-w-4xl overflow-hidden rounded-[1.75rem] bg-card p-0 text-primary shadow-luxe-lg backdrop:bg-[#2b1a14]/60"
+      className="lightbox-in m-auto w-[calc(100vw-1.5rem)] max-w-4xl overflow-hidden rounded-[1.75rem] bg-card p-0 text-primary shadow-luxe-lg backdrop:bg-[#2b1a14]/60"
     >
       <div className="grid max-h-[calc(100dvh-1.5rem)] md:grid-cols-[1.4fr_1fr]">
         <div
-          className="relative h-[min(58dvh,30rem)] touch-pan-y bg-[#F6EAE3] md:h-[min(80dvh,38rem)]"
+          className="relative h-[min(58dvh,30rem)] overflow-hidden touch-pan-y bg-[#F6EAE3] md:h-[min(80dvh,38rem)]"
           onTouchStart={(event) => {
             touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
           }}
           onTouchEnd={handleTouchEnd}
         >
-          <div key={entry.id} className="swap-in absolute inset-0">
+          <div key={entry.id} className={`absolute inset-0 ${photoMotion}`}>
             <WorkPhoto entry={entry} sizes="(min-width: 768px) 34rem, 100vw" cutoutClassName="p-6 sm:p-10" />
           </div>
           {items.length > 1 && (
