@@ -121,7 +121,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-medium text-primary">Resend</strong>: verstuurt de e-mails met
-            je inloglink en over je afspraak (aanvraag, bevestiging, annulering). Resend verwerkt
+            je inlogcode en over je afspraak (aanvraag, bevestiging, annulering). Resend verwerkt
             daarvoor je naam, je e-mailadres en de gegevens van je afspraak (behandeling, datum, uur en
             prijs). Je allergieën, opmerkingen en foto&apos;s staan nooit in die mails.
           </li>

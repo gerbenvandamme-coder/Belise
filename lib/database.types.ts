@@ -133,6 +133,14 @@ export type TimeBlockRow = {
   created_at: string;
 };
 
+/** Terugkerende taken. Enkel de server en het back-upscript schrijven hierin. */
+export type SystemLogRow = {
+  id: number;
+  kind: 'backup' | 'opruiming';
+  ran_at: string;
+  details: Record<string, number>;
+};
+
 export type SiteSettingRow = {
   key: string;
   value: string;
@@ -216,6 +224,12 @@ export type Database = {
         Row: SiteSettingRow;
         Insert: Pick<SiteSettingRow, 'key'> & Partial<SiteSettingRow>;
         Update: Partial<SiteSettingRow>;
+        Relationships: [];
+      };
+      system_log: {
+        Row: SystemLogRow;
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       portfolio_items: {

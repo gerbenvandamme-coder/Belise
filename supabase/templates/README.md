@@ -5,7 +5,8 @@ Plakken in Supabase → Authentication → Emails → Templates. Dat kan pas nad
 
 | Template in Supabase | Onderwerp | Bestand |
 |---|---|---|
-| Confirm signup | Bevestig je e-mailadres bij Belise | `confirm-signup.html` |
-| Magic Link | Je inloglink voor Belise | `magic-link.html` |
+| Confirm signup | Je code voor Belise | `confirm-signup.html` |
+| Magic Link | Je inlogcode voor Belise | `magic-link.html` |
 
-`{{ .ConfirmationURL }}` laten staan: Supabase vult daar de persoonlijke link in.
+`{{ .Token }}` laten staan: Supabase vult daar de code in. Zet er geen `{{ .ConfirmationURL }}` bij.
+Sommige mailprogramma's openen links vooraf, en dan is ook de code meteen opgebruikt.

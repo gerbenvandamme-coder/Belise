@@ -2,7 +2,7 @@ import type { PortfolioEntry } from '@/lib/portfolio';
 
 /**
  * Onthoudt de portfoliofoto waarbij de klant op "Boek iets als dit" tikte, zodat ze als
- * inspiratiefoto meegaat met de boeking. localStorage: de inloglink uit de mail opent een nieuw tabblad.
+ * inspiratiefoto meegaat met de boeking. localStorage: een oude inloglink uit de mail opent een nieuw tabblad.
  */
 const STORAGE_KEY = 'belise.inspiration';
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;

@@ -1023,7 +1023,7 @@ function BookingFlow() {
 
             {authChecked && !userId && (
               <p className="text-sm leading-relaxed text-primary/70">
-                Om te boeken log je in met een link in je mail, zonder wachtwoord. Je keuze blijft
+                Om te boeken log je in met een code uit je mail, zonder wachtwoord. Je keuze blijft
                 bewaard. Foto's voeg je toe nadat je bent ingelogd.
               </p>
             )}
