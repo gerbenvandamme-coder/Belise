@@ -67,7 +67,7 @@ export default async function OverPage() {
             </PageHeader>
 
             {site.story.length > 0 && (
-              <div className="reveal mt-8 max-w-xl space-y-4 text-[15px] leading-relaxed text-primary/75">
+              <div className="mt-8 max-w-xl space-y-4 text-[15px] leading-relaxed text-primary/75">
                 {site.story.map((paragraph) => (
                   <p key={paragraph}>{paragraph}</p>
                 ))}
@@ -95,7 +95,7 @@ export default async function OverPage() {
             <div className="relative">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 rounded-[2rem] border border-taupe/70 sm:translate-x-5 sm:translate-y-5"
+                className="frame-settle pointer-events-none absolute inset-0 translate-x-3 translate-y-3 rounded-[2rem] border border-taupe/70 sm:translate-x-5 sm:translate-y-5"
               />
               <div className="shadow-luxe-lg relative aspect-[4/5] w-full overflow-hidden rounded-[2rem] ring-1 ring-taupe/30">
                 <Image
@@ -140,9 +140,9 @@ export default async function OverPage() {
       {/* Verschijnt vanzelf zodra er salonfoto's staan in /admin → Website. */}
       {site.salonPhotos.length > 0 && (
       <section className="mx-auto max-w-6xl px-6 pb-20 lg:px-8 lg:pb-28">
-        <div className="reveal max-w-2xl">
+        <div className="max-w-2xl">
           <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.1em] text-accent-dark">
-            <span aria-hidden="true" className="h-px w-8 bg-accent" />
+            <span aria-hidden="true" className="stroke-view h-px w-8 bg-accent" />
             De salon
           </p>
           <h2 className="mt-4 font-serif text-3xl leading-[1.05] tracking-[-0.02em] text-stone-900 sm:text-4xl">

@@ -13,7 +13,7 @@ import {
 } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Clock, Info, Plus, Repeat2, X } from 'lucide-react';
 import { ITEM_NOTE, infoFor } from '@/lib/treatmentInfo';
 import { conflictReason, conflictsWith, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
@@ -551,10 +551,12 @@ function SelectionBar({ byId }: { byId: ReadonlyMap<string, TreatmentItem> }) {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.3, ease: EASE }}
-                  className="flex items-start gap-2 border-b border-white/15 bg-black/10 px-5 py-3 text-[13px] leading-snug text-canvas/95"
+                  className="overflow-hidden bg-black/10 text-[13px] leading-snug text-canvas/95"
                 >
-                  <Repeat2 size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
-                  {selection.notice}
+                  <span className="flex items-start gap-2 border-b border-white/15 px-5 py-3">
+                    <Repeat2 size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+                    {selection.notice}
+                  </span>
                 </motion.p>
               )}
             </AnimatePresence>
@@ -567,27 +569,37 @@ function SelectionBar({ byId }: { byId: ReadonlyMap<string, TreatmentItem> }) {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.35, ease: EASE }}
-                  className="max-h-[45vh] overflow-y-auto border-b border-white/15 px-3 pt-3"
+                  className="max-h-[45vh] overflow-y-auto px-3 shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)]"
                 >
-                  {items.map((item) => {
-                    const range = getPriceRange(item);
-                    return (
-                      <li key={item.id} className="flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-white/10">
-                        <span className="min-w-0 flex-1 truncate text-[14px]">{item.title}</span>
-                        <span className="shrink-0 text-[13px] tabular-nums text-canvas/80">
-                          {formatPriceRange(range.min, range.max)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => selection.remove(item.id)}
-                          aria-label={`${item.title} verwijderen`}
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-canvas/80 transition-colors hover:bg-white/15 hover:text-canvas ${FOCUS}`}
+                  <li aria-hidden="true" className="h-3" />
+                  <AnimatePresence initial={false}>
+                    {items.map((item) => {
+                      const range = getPriceRange(item);
+                      return (
+                        <motion.li
+                          key={item.id}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.22, ease: EASE }}
+                          className="overflow-hidden"
                         >
-                          <X size={15} aria-hidden="true" />
-                        </button>
-                      </li>
-                    );
-                  })}
+                          <div className="flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-white/10">
+                            <span className="min-w-0 flex-1 truncate text-[14px]">{item.title}</span>
+                            <span className="shrink-0 text-[13px] tabular-nums text-canvas/80">
+                              {formatPriceRange(range.min, range.max)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => selection.remove(item.id)}
+                              aria-label={`${item.title} verwijderen`}
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-canvas/80 transition-colors hover:bg-white/15 hover:text-canvas ${FOCUS}`}
+                            >
+                              <X size={15} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </motion.li>
+                      );
+                    })}
+                  </AnimatePresence>
                   <li className="flex justify-end px-2 pb-2 pt-1">
                     <button
                       type="button"
@@ -629,7 +641,7 @@ function SelectionBar({ byId }: { byId: ReadonlyMap<string, TreatmentItem> }) {
                 <ChevronUp
                   size={16}
                   aria-hidden="true"
-                  className={`ml-auto shrink-0 text-canvas/70 transition-transform duration-300 ${expanded ? '' : 'rotate-180'}`}
+                  className={`ml-auto shrink-0 text-canvas/70 transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
                 />
               </button>
               <Link
@@ -831,6 +843,48 @@ function ConflictHint({ item }: { item: TreatmentItem }) {
 
 /* --------------------------------------------------------------- lijst ---- */
 
+/** Even lang als de langste hoogte-overgang van een categoriekaart (duration-700), plus marge. */
+const HOLD_MS = 800;
+/** Afstand onder de vaste kopbalk, gelijk aan scroll-mt-28. */
+const HEADER_OFFSET = 112;
+
+/**
+ * Houdt een categoriekaart op haar plaats terwijl een andere kaart erboven dichtklapt.
+ * Zonder dit schuift de kop waarop je net tikte uit beeld. Met `toTop` glijdt de kaart in
+ * dezelfde beweging naar de bovenkant. Scrollt de bezoeker zelf, dan stopt het meteen.
+ */
+function holdCard(id: string, toTop: boolean): () => void {
+  const card = document.getElementById(id);
+  if (!card) return () => undefined;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const from = card.getBoundingClientRect().top;
+  const to = toTop ? HEADER_OFFSET : from;
+  const start = performance.now();
+  let frame = 0;
+
+  const stop = () => {
+    window.cancelAnimationFrame(frame);
+    window.removeEventListener('wheel', stop);
+    window.removeEventListener('touchstart', stop);
+    window.removeEventListener('keydown', stop);
+  };
+  const step = () => {
+    const elapsed = performance.now() - start;
+    const progress = reduceMotion ? 1 : Math.min(1, elapsed / (HOLD_MS - 100));
+    const target = from + (to - from) * (1 - (1 - progress) ** 3);
+    const delta = card.getBoundingClientRect().top - target;
+    if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' });
+    if (elapsed < HOLD_MS) frame = window.requestAnimationFrame(step);
+    else stop();
+  };
+
+  window.addEventListener('wheel', stop, { passive: true });
+  window.addEventListener('touchstart', stop, { passive: true });
+  window.addEventListener('keydown', stop);
+  frame = window.requestAnimationFrame(step);
+  return stop;
+}
+
 export default function TreatmentCatalog({ categories }: { categories: readonly TreatmentCategory[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const byId = useMemo(
@@ -840,6 +894,14 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
   const selection = useSelectionState(byId);
   const [selected, setSelected] = useState<Selected | null>(null);
   const close = useCallback(() => setSelected(null), []);
+
+  const stopHold = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopHold.current?.(), []);
+  const openCard = (id: string, toTop: boolean) => {
+    stopHold.current?.();
+    stopHold.current = holdCard(id, toTop);
+    setOpenId(id);
+  };
 
   // Link met #nails, #waxing ... opent die categorie meteen.
   useEffect(() => {
@@ -854,7 +916,13 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
           <a
             key={category.id}
             href={`#${category.id}`}
-            onClick={() => setOpenId(category.id)}
+            onClick={(event) => {
+              // Ctrl/cmd-klik opent gewoon een nieuw tabblad.
+              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              window.history.replaceState(null, '', `#${category.id}`);
+              openCard(category.id, true);
+            }}
             className={`rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${FOCUS} ${
               openId === category.id
                 ? 'bg-gradient-to-br from-[#7A4652] to-[#A46F79] text-canvas shadow-sm'
@@ -873,7 +941,7 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
             category={category}
             index={index}
             open={openId === category.id}
-            onToggle={() => setOpenId((current) => (current === category.id ? null : category.id))}
+            onToggle={() => (openId === category.id ? setOpenId(null) : openCard(category.id, false))}
             onInfo={(item, group) => setSelected({ item, group, category })}
           />
         ))}
@@ -882,8 +950,11 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
       {/* Ruimte zodat de zwevende balk de laatste kaart niet bedekt. */}
       {selection.ids.length > 0 && <div aria-hidden="true" className="h-24" />}
 
-      <SelectionBar byId={byId} />
-      <InfoDialog selected={selected} onClose={close} />
+      {/* Volgt "minder beweging" van het toestel: dan enkel nog vervagen, niet schuiven. */}
+      <MotionConfig reducedMotion="user">
+        <SelectionBar byId={byId} />
+        <InfoDialog selected={selected} onClose={close} />
+      </MotionConfig>
     </SelectionContext.Provider>
   );
 }

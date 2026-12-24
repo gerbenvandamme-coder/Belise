@@ -58,7 +58,7 @@ function ContactTile({
     <a
       href={href}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      className={`${base} hover:-translate-y-0.5 hover:shadow-luxe-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:hover:translate-y-0`}
+      className={`${base} hover:-translate-y-0.5 hover:shadow-luxe-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent active:scale-[0.985] active:duration-150 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100`}
     >
       {content}
     </a>
@@ -121,7 +121,7 @@ export default function ContactPage() {
       <Ornament className="px-6" />
 
       <section className="mx-auto grid max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[1fr_1.25fr] lg:px-8 lg:py-16">
-        <div className="reveal">
+        <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-dark">
             De salon
           </p>

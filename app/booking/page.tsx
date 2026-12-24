@@ -1,9 +1,9 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Check, Clock, X } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Loader2, X } from 'lucide-react';
 import BookingCalendar from '@/components/BookingCalendar';
 import PhotoDropzone from '@/components/PhotoDropzone';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
@@ -590,13 +590,35 @@ function BookingFlow() {
     }
   }
 
+  // De bevestiging vervangt het lange formulier: begin bovenaan en geef schermlezers de titel.
+  const confirmationRef = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (!confirmationEmail) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    confirmationRef.current?.focus({ preventScroll: true });
+  }, [confirmationEmail]);
+
   if (confirmationEmail) {
     return (
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center px-6 py-20 text-center lg:py-28">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-white">
-          <Check size={28} aria-hidden="true" />
+        <span className="confirm-badge flex h-16 w-16 items-center justify-center rounded-full bg-accent text-white">
+          <svg viewBox="0 0 24 24" width={28} height={28} fill="none" aria-hidden="true">
+            <path
+              d="M20 6 9 17l-5-5"
+              pathLength={1}
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="confirm-check"
+            />
+          </svg>
         </span>
-        <h1 className="mt-8 font-serif text-4xl font-normal leading-[1.08] tracking-[-0.015em] text-primary sm:text-5xl">
+        <h1
+          ref={confirmationRef}
+          tabIndex={-1}
+          className="mt-8 outline-none font-serif text-4xl font-normal leading-[1.08] tracking-[-0.015em] text-primary sm:text-5xl"
+        >
           Afspraak aangevraagd
         </h1>
         <p className="mt-6 max-w-md text-base leading-relaxed text-primary/70">
@@ -675,7 +697,7 @@ function BookingFlow() {
             {replacedNotice && (
               <p
                 role="status"
-                className="mt-4 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent-dark"
+                className="drop-in mt-4 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent-dark"
               >
                 {replacedNotice}
               </p>
@@ -738,7 +760,7 @@ function BookingFlow() {
                     <div
                       role="radiogroup"
                       aria-label={`Haarlengte voor ${treatment.title}`}
-                      className="grid grid-cols-3 gap-2 rounded-2xl border border-accent/40 bg-accent-soft p-2"
+                      className="drop-in grid grid-cols-3 gap-2 rounded-2xl border border-accent/40 bg-accent-soft p-2"
                     >
                       {LENGTH_OPTIONS.map((option) => {
                         const chosen = chosenLength === option;
@@ -939,6 +961,9 @@ function BookingFlow() {
               disabled={!canSubmit}
               className={`inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-accent/40 ${FOCUS_RING}`}
             >
+              {submitting && (
+                <Loader2 size={16} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+              )}
               {submitting
                 ? 'Bezig met reserveren...'
                 : userId

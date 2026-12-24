@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { NAIL_DESIGNER_ENABLED } from '@/lib/features';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ import type { Cutout } from '@/lib/showcase';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent';
 const CARD =
-  'reveal ease-luxe group relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-[2rem] p-7 transition-[transform,box-shadow] duration-500 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8';
+  'reveal ease-luxe group relative flex min-h-[15rem] flex-col justify-between overflow-hidden rounded-[2rem] p-7 transition-[transform,box-shadow] duration-500 hover:-translate-y-1 active:scale-[0.985] active:duration-150 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:p-8';
 // Eén warme kleurfamilie, van diep rozenhout (belangrijkst) naar ivoor: een rustige overloop.
 const TONE = {
   rosewood: `${CARD} shadow-luxe-lg bg-gradient-to-br from-[#7A4652] via-[#8E5763] to-[#A46F79] text-canvas hover:shadow-luxe-lg`,
@@ -59,11 +60,18 @@ export default function HomeCrossroads({
     'group-hover:translate-x-6 group-hover:rotate-[14deg] rotate-[6deg]',
   ];
 
+  // Zelfde uitwaaiering als bij hover, voor touchschermen (zie .fan-card in globals.css).
+  const fanVars = [
+    { '--fan-x': '-1.5rem', '--fan-y': '0rem', '--fan-r': '-8deg' },
+    { '--fan-x': '0rem', '--fan-y': '-0.5rem', '--fan-r': '0deg' },
+    { '--fan-x': '1.5rem', '--fan-y': '0rem', '--fan-r': '8deg' },
+  ];
+
   return (
     <section aria-labelledby="crossroads-heading" className="mx-auto max-w-7xl px-6 pb-20 lg:px-8 lg:pb-28">
-      <div className="reveal max-w-2xl">
+      <div className="max-w-2xl">
         <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.1em] text-accent-dark">
-          <span aria-hidden="true" className="h-px w-8 bg-accent" />
+          <span aria-hidden="true" className="stroke-view h-px w-8 bg-accent" />
           Ontdek Belise
         </p>
         <h2
@@ -117,7 +125,7 @@ export default function HomeCrossroads({
         {/* 03 Portfolio */}
         <Link
           href="/portfolio"
-          className={`${TONE.blush} min-h-[19rem] ${NAIL_DESIGNER_ENABLED ? 'lg:col-span-3' : 'lg:col-span-6'} ${FOCUS}`}
+          className={`${TONE.blush} fan-stage min-h-[19rem] ${NAIL_DESIGNER_ENABLED ? 'lg:col-span-3' : 'lg:col-span-6'} ${FOCUS}`}
         >
           <Head n="03" label="Portfolio" />
           {fan.length > 0 && (
@@ -125,8 +133,8 @@ export default function HomeCrossroads({
               {fan.map((cutout, index) => (
                 <div
                   key={cutout.src}
-                  className={`ease-luxe absolute top-0 h-36 w-28 transition-transform duration-700 motion-reduce:transition-none sm:h-40 sm:w-32 ${fanPoses[index]}`}
-                  style={{ left: `calc(50% + ${(index - 1) * 5}rem - 3.5rem)` }}
+                  className={`fan-card ease-luxe absolute top-0 h-36 w-28 transition-transform duration-700 motion-reduce:transition-none sm:h-40 sm:w-32 ${fanPoses[index]}`}
+                  style={{ left: `calc(50% + ${(index - 1) * 5}rem - 3.5rem)`, ...fanVars[index] } as CSSProperties}
                 >
                   <Image
                     src={cutout.src}

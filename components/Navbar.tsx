@@ -40,6 +40,10 @@ const ITEM_BASE =
 const ITEM_OPEN = 'translate-y-0 opacity-100 duration-[220ms]';
 const ITEM_CLOSED = 'translate-y-2.5 opacity-0 duration-150';
 
+// Menu en kruisje draaien in elkaar over, even snel als het paneel.
+const ICON_BASE =
+  'absolute inset-0 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none';
+
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -163,7 +167,16 @@ export default function Navbar() {
             aria-label={isOpen ? 'Menu sluiten' : 'Menu openen'}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full text-primary transition-colors hover:bg-accent-soft lg:hidden"
           >
-            {isOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+            <span aria-hidden="true" className="relative block h-[22px] w-[22px]">
+              <Menu
+                size={22}
+                className={`${ICON_BASE} ${isOpen ? 'rotate-45 opacity-0' : 'rotate-0 opacity-100'}`}
+              />
+              <X
+                size={22}
+                className={`${ICON_BASE} ${isOpen ? 'rotate-0 opacity-100' : '-rotate-45 opacity-0'}`}
+              />
+            </span>
           </button>
         </div>
       </nav>

@@ -33,7 +33,7 @@ export default async function HomePage() {
       {/* Hero */}
       <section className="mx-auto max-w-7xl px-6 pb-16 pt-12 lg:px-8 lg:pb-20 lg:pt-16">
         <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.1em] text-accent-dark">
-          <span aria-hidden="true" className="h-px w-8 bg-accent" />
+          <span aria-hidden="true" className="stroke-in h-px w-8 bg-accent" />
           Beautysalon · Opwijk
         </p>
         <div className="mt-6 grid items-center gap-10 lg:mt-2 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
@@ -64,7 +64,7 @@ export default async function HomePage() {
             {/* Verschoven kaderlijn achter de foto */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 rounded-[2rem] border border-taupe/70 sm:translate-x-5 sm:translate-y-5"
+              className="frame-settle pointer-events-none absolute inset-0 translate-x-3 translate-y-3 rounded-[2rem] border border-taupe/70 sm:translate-x-5 sm:translate-y-5"
             />
             <div className="shadow-luxe-lg relative aspect-[4/5] w-full overflow-hidden rounded-[2rem] ring-1 ring-taupe/30">
               {/* De foto is iets uitvergroot, verankerd onderaan, zodat de uitsnede hieronder exact meeschaalt. */}
