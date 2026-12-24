@@ -32,9 +32,21 @@ function shortestOffset(itemIndex: number, activeIndex: number, n: number) {
   return distance;
 }
 
-/** Coverflow: de actieve foto vooraan, buren kleiner en vervaagd. Met of zonder kader. */
+/** Coverflow: de actieve foto vooraan, buren kleiner en lichter (geen blur: die hertekent elke foto per frame). Met of zonder kader. */
 function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed: boolean }) {
-  const n = items.length;
+  const count = items.length;
+  // Bij weinig foto's zou de foto die rondloopt zichtbaar door het midden schuiven.
+  // Daarom herhalen we korte reeksen tot minstens 5 dia's, zodat de wrap buiten beeld gebeurt.
+  const repeats = count > 1 ? Math.ceil(5 / count) : 1;
+  const slides = useMemo(
+    () =>
+      Array.from({ length: count * repeats }, (_, slideIndex) => ({
+        item: items[slideIndex % count],
+        key: `${items[slideIndex % count].id}-${Math.floor(slideIndex / count)}`,
+      })),
+    [items, count, repeats],
+  );
+  const n = slides.length;
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -55,7 +67,7 @@ function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed:
   const desktop = width >= DESKTOP_BREAKPOINT;
   const step = width * (desktop ? 0.3 : 0.58);
   const goTo = (target: number) => setIndex(mod(target, n));
-  const active = items[mod(index, n)];
+  const active = slides[mod(index, n)].item;
 
   const handleDragEnd = (_: unknown, info: PanInfo) => {
     if (step > 0) {
@@ -82,7 +94,7 @@ function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed:
   const pad = (value: number) => String(value).padStart(2, '0');
 
   return (
-    <div>
+    <div className="swap-in">
       <div
         ref={stageRef}
         role="region"
@@ -102,23 +114,22 @@ function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed:
           }}
           onDragEnd={handleDragEnd}
         >
-          {items.map((item, itemIndex) => {
+          {slides.map(({ item, key }, itemIndex) => {
             const distance = n === 1 ? 0 : shortestOffset(itemIndex, index, n);
             const isActive = distance === 0;
             const near = Math.abs(distance) === 1;
             const visible = Math.abs(distance) <= 1;
             const pose = isActive
-              ? { x: 0, scale: 1, opacity: 1, filter: 'blur(0px)' }
+              ? { x: 0, scale: 1, opacity: 1 }
               : {
                   x: distance * step,
                   scale: near ? (desktop ? 0.78 : 0.7) : 0.6,
                   opacity: near ? (desktop ? 0.5 : 0.3) : 0,
-                  filter: `blur(${near ? (desktop ? 1 : 2) : 4}px)`,
                 };
 
             return (
               <div
-                key={item.id}
+                key={key}
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
                 style={{ zIndex: isActive ? 20 : near ? 10 : 0 }}
               >
@@ -197,10 +208,12 @@ function Carousel({ items, framed }: { items: readonly PortfolioEntry[]; framed:
       </div>
 
       <div className="mt-8 flex flex-col items-center gap-3 text-center">
-        <p aria-live="polite" className="text-[12px] font-medium tabular-nums tracking-[0.2em] text-primary/50">
-          {pad(mod(index, n) + 1)} — {pad(n)}
+        <p aria-live="polite" className="text-[12px] font-medium tabular-nums tracking-[0.2em] text-primary/65">
+          {pad(mod(index, count) + 1)} — {pad(count)}
         </p>
-        <p className="font-serif text-2xl text-stone-900">{active.title}</p>
+        <p key={active.id} className="swap-in font-serif text-2xl text-stone-900">
+          {active.title}
+        </p>
         {active.tags.length > 0 && (
           <ul className="flex flex-wrap justify-center gap-1.5">
             {active.tags.map((tag) => (

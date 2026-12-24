@@ -5,7 +5,7 @@ import { pageSchema } from '@/lib/structuredData';
 import PageHeader from '@/components/PageHeader';
 import PortfolioGallery from '@/components/PortfolioGallery';
 import { fetchPortfolio, fetchPortfolioFrames, NO_FRAMES, type PortfolioEntry } from '@/lib/portfolio';
-import { loadCutouts } from '@/lib/showcase';
+import { loadCutouts, loadHairCutouts, type Cutout } from '@/lib/showcase';
 import { createPublicSupabase } from '@/lib/supabasePublic';
 
 const TITLE = 'Portfolio | Belise Beauty Opwijk';
@@ -26,18 +26,19 @@ export default async function PortfolioPage() {
     ? await Promise.all([fetchPortfolio(client), fetchPortfolioFrames(client)])
     : [[] as PortfolioEntry[], { ...NO_FRAMES }];
 
-  // Zolang er nog geen nagelfoto's in het portfolio staan, tonen we de showcase-sets.
-  const hasNails = entries.some((entry) => entry.categoryId === 'nails');
-  const fallbackNails: PortfolioEntry[] = hasNails
-    ? []
-    : loadCutouts().map((cutout, index) => ({
-        id: `showcase-${index}`,
-        categoryId: 'nails',
-        src: cutout.src,
-        title: cutout.name,
-        tags: [],
-        cutout: true,
-      }));
+  // Zolang een categorie nog geen foto's uit /admin heeft, tonen we de vaste uitgeknipte sets.
+  const fallback = (categoryId: PortfolioEntry['categoryId'], cutouts: Cutout[]): PortfolioEntry[] =>
+    entries.some((entry) => entry.categoryId === categoryId)
+      ? []
+      : cutouts.map((cutout, index) => ({
+          id: `showcase-${categoryId}-${index}`,
+          categoryId,
+          src: cutout.src,
+          title: cutout.name,
+          tags: [],
+          cutout: true,
+        }));
+  const fallbackEntries = [...fallback('nails', loadCutouts()), ...fallback('hair', loadHairCutouts())];
 
   return (
     <main className="flex-1">
@@ -47,14 +48,14 @@ export default async function PortfolioPage() {
           eyebrow="Portfolio"
           title={
             <>
-              Werk met <span className="italic text-accent">aandacht</span> voor detail
+              Werk met <span className="text-accent">aandacht</span> voor detail
             </>
           }
         >
           <p>Blader per behandeling door recente resultaten. Filter op stijl met de labels.</p>
         </PageHeader>
 
-        <PortfolioGallery entries={[...entries, ...fallbackNails]} frames={frames} />
+        <PortfolioGallery entries={[...entries, ...fallbackEntries]} frames={frames} />
       </section>
     </main>
   );

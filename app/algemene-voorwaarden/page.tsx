@@ -16,10 +16,11 @@ const TYPE = 'WebPage';
 export const metadata: Metadata = pageMetadata(PATH, TITLE, DESCRIPTION);
 
 const legal = SALON.legal;
-// De annuleringstermijn is nog niet beslist; daarom blijft de pagina een concept.
-const CANCELLATION_TERM = '[IN TE VULLEN: tot hoeveel uur vooraf kosteloos annuleren]';
-const isDraft =
-  Object.values(legal).some((value) => value.startsWith('[')) || CANCELLATION_TERM.startsWith('[');
+// Beslist op 22/12/2026. Beide termijnen zijn een verzoek, geen voorwaarde: annuleren blijft altijd gratis.
+// Wijzig je ze, pas dan ook supabase/functions/notify-booking/index.ts aan.
+const CANCELLATION_TERM = '24 uur';
+const COMPLAINT_TERM = '7 dagen';
+const isDraft = Object.values(legal).some((value) => value.startsWith('['));
 
 export default function TermsPage() {
   return (
@@ -63,7 +64,8 @@ export default function TermsPage() {
       <LegalSection title="4. Je afspraak">
         <ul>
           <li>
-            Een online boeking is een aanvraag. Je afspraak staat vast zodra Belise ze bevestigt.
+            Een online boeking is een aanvraag. Je afspraak staat vast zodra Belise ze
+            bevestigt; je krijgt daarvan een e-mail.
           </li>
           <li>
             De prijzen op de site zijn in euro. Belise is vrijgesteld van btw (bijzondere
@@ -93,13 +95,20 @@ export default function TermsPage() {
 
       <LegalSection title="5. Annuleren en no-show">
         <p>
-          Kun je niet komen? Verwittig dan zo snel mogelijk via WhatsApp, Instagram of telefoon.
-          Kosteloos annuleren of verplaatsen kan <Fill>{CANCELLATION_TERM}</Fill>.
+          Annuleren of verplaatsen is altijd kosteloos. Dat kan via <strong>Mijn afspraken</strong>{' '}
+          in je account, of met een bericht via WhatsApp, Instagram of telefoon. Doe het wel zo
+          vroeg mogelijk en als het kan minstens {CANCELLATION_TERM} vooraf, zodat
+          iemand anders je plekje kan krijgen.
+        </p>
+        <p>
+          Je kunt online hoogstens 2 afspraken tegelijk gepland hebben. Wil je verder vooruit
+          plannen, stuur dan gerust een bericht.
         </p>
         <p>
           Kom je zonder verwittigen niet opdagen (no-show), dan wordt dat bij je klantgegevens
-          genoteerd. Bij herhaalde no-shows kan Belise beslissen geen nieuwe afspraken meer met je
-          te maken.
+          genoteerd. Bij herhaalde no-shows kan Belise beslissen dat je niet meer online kunt
+          boeken. Een afspraak vragen via een bericht blijft dan mogelijk. Er worden nooit kosten
+          aangerekend.
         </p>
         <p>
           Kan Belise een afspraak niet laten doorgaan, dan laten we je dat zo snel mogelijk weten en
@@ -109,13 +118,53 @@ export default function TermsPage() {
 
       <LegalSection title="6. Herroepingsrecht">
         <p>
-          <Fill>
-            [JURIDISCH NAKIJKEN: online geboekte afspraken zijn overeenkomsten op afstand met in
-            principe 14 dagen herroepingsrecht (art. VI.47 WER). Bepaal hoe dit samengaat met het
-            annuleringsbeleid, bv. via een uitdrukkelijk verzoek om de dienst binnen de
-            herroepingstermijn uit te voeren (art. VI.49 §8 en VI.53, 1° WER).]
-          </Fill>
+          Boek je online, dan sluit je een overeenkomst op afstand. Je hebt dan het recht om binnen
+          14 kalenderdagen na de bevestiging van je afspraak zonder opgave van redenen af te zien van je afspraak
+          (herroepingsrecht, art. VI.47 Wetboek van economisch recht).
         </p>
+        <p>
+          Bij het boeken vraag je uitdrukkelijk dat je behandeling binnen die 14 dagen mag
+          plaatsvinden. Je verliest je herroepingsrecht zodra de behandeling volledig is uitgevoerd
+          (art. VI.53, 1°, WER). Herroep je vóór je afspraak, dan betaal je niets.
+        </p>
+        <p>Je kunt herroepen op een van deze manieren:</p>
+        <ul>
+          <li>
+            via de knop <strong>Afspraak herroepen of annuleren</strong> bij je afspraak onder Mijn
+            afspraken in je account (herroepingsfunctie). Je krijgt meteen een bevestiging per
+            e-mail;
+          </li>
+          <li>
+            met een duidelijke verklaring per e-mail of bericht aan Belise (zie hieronder), al dan
+            niet met het modelformulier.
+          </li>
+        </ul>
+        <p>
+          Je herroept op tijd als je je verklaring verstuurt vóór het einde van de termijn van 14
+          dagen.
+        </p>
+        <div className="mt-4 rounded-2xl border border-taupe/40 bg-canvas p-4 text-sm">
+          <p className="font-medium text-primary">Modelformulier voor herroeping</p>
+          <p className="mt-1 text-primary/70">
+            (dit formulier alleen invullen en terugzenden als je de overeenkomst wilt herroepen)
+          </p>
+          <ul className="mt-3">
+            <li>
+              Aan: <Fill>{legal.ownerName}</Fill>, handelend onder de naam Belise,{' '}
+              {SALON.address.street}, {SALON.address.postalCity}, <Fill>{legal.email}</Fill>
+            </li>
+            <li>
+              Ik deel u hierbij mede dat ik onze overeenkomst betreffende de levering van de
+              volgende dienst herroep:
+            </li>
+            <li>Besteld op:</li>
+            <li>Datum en uur van de afspraak:</li>
+            <li>Naam consument:</li>
+            <li>Adres consument:</li>
+            <li>Handtekening consument (alleen wanneer dit formulier op papier wordt ingediend):</li>
+            <li>Datum:</li>
+          </ul>
+        </div>
       </LegalSection>
 
       <LegalSection title="7. Je gezondheid en veiligheid">
@@ -136,9 +185,9 @@ export default function TermsPage() {
 
       <LegalSection title="8. Klachten en garantie">
         <p>
-          Ben je niet tevreden, laat het ons dan zo snel mogelijk weten en uiterlijk binnen{' '}
-          <Fill>[IN TE VULLEN: aantal dagen, bv. 7]</Fill> dagen na je behandeling. Belise kijkt
-          dan graag hoe het kan worden rechtgezet. Schade door eigen gebruik (bijvoorbeeld werken
+          Ben je niet tevreden, laat het ons dan zo snel mogelijk weten, liefst binnen{' '}
+          {COMPLAINT_TERM} na je behandeling. Belise kijkt dan graag hoe het kan worden rechtgezet.
+          Die termijn is een vraag en beperkt je wettelijke rechten niet. Schade door eigen gebruik (bijvoorbeeld werken
           zonder handschoenen, nagels gebruiken als gereedschap) valt niet onder de garantie.
         </p>
         <p>
@@ -153,10 +202,10 @@ export default function TermsPage() {
 
       <LegalSection title="9. Aansprakelijkheid">
         <p>
-          Belise werkt zorgvuldig en met professionele producten. Belise is niet aansprakelijk voor
-          een reactie die je had kunnen vermijden door informatie te melden zoals bedoeld in punt 7.
-          Deze beperking geldt niet bij opzet of zware fout van Belise, en doet geen afbreuk aan je
-          wettelijke rechten als consument.
+          Belise werkt zorgvuldig en met professionele producten. Belise is aansprakelijk volgens de
+          gewone wettelijke regels; deze voorwaarden beperken die aansprakelijkheid niet. Meld wel
+          vooraf wat je weet over je gezondheid (punt 7): alleen dan kan Belise er rekening mee
+          houden.
         </p>
       </LegalSection>
 

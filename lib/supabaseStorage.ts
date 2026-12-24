@@ -142,6 +142,13 @@ export async function uploadBookingReference(params: {
   return path;
 }
 
+/** Ruimt net geüploade foto's op als de boeking zelf niet lukte. Een fout hier hindert de klant niet. */
+export async function removeBookingReferences(paths: readonly (string | null)[]): Promise<void> {
+  const existing = paths.filter((path): path is string => Boolean(path));
+  if (existing.length === 0) return;
+  await supabase.storage.from(BOOKING_BUCKET).remove(existing).catch(() => undefined);
+}
+
 /** Geeft een tijdelijke link (1 uur) voor een foto in de privé-bucket. */
 export async function getSignedReferenceUrl(path: string): Promise<string> {
   if (!REFERENCE_PATH_PATTERN.test(path)) {

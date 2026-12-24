@@ -35,16 +35,18 @@ function ContactTile({
 }) {
   const content = (
     <>
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent-dark ring-1 ring-accent/15 transition-transform duration-500 group-hover:scale-105">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-dark ring-1 ring-accent/15 transition-transform duration-500 group-hover:scale-105">
         {icon}
       </span>
-      <span className="mt-5 block font-serif text-2xl text-stone-900">{title}</span>
-      <span className="mt-1 block text-[13px] text-primary/60">{detail}</span>
+      <span className="min-w-0">
+        <span className="block font-serif text-xl text-stone-900 sm:text-2xl">{title}</span>
+        <span className="mt-0.5 block break-words text-[13px] text-primary/70 sm:mt-1">{detail}</span>
+      </span>
     </>
   );
 
   const base =
-    'reveal shadow-luxe ease-luxe group flex flex-col items-start rounded-[1.75rem] bg-card p-6 ring-1 ring-taupe/25 transition-[transform,box-shadow] duration-500';
+    'reveal shadow-luxe ease-luxe group flex items-center gap-4 rounded-[1.5rem] bg-card p-4 sm:flex-col sm:items-start sm:gap-5 sm:rounded-[1.75rem] sm:p-6 ring-1 ring-taupe/25 transition-[transform,box-shadow] duration-500';
 
   if (!href) {
     return (
@@ -58,7 +60,7 @@ function ContactTile({
     <a
       href={href}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      className={`${base} hover:-translate-y-0.5 hover:shadow-luxe-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:hover:translate-y-0`}
+      className={`${base} hover:-translate-y-0.5 hover:shadow-luxe-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent active:scale-[0.985] active:duration-150 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100`}
     >
       {content}
     </a>
@@ -77,14 +79,14 @@ export default function ContactPage() {
           eyebrow="Contact"
           title={
             <>
-              Zeg gerust <span className="italic text-accent">hallo</span>
+              Zeg gerust <span className="text-accent">hallo</span>
             </>
           }
         >
-          <p>Een vraag of een afspraak verder in de toekomst? Stuur gerust een bericht via WhatsApp of Instagram. Tik op een knop en je toestel opent meteen de juiste app.</p>
+          <p>Een vraag of een afspraak verder in de toekomst? Stuur een bericht via WhatsApp of Instagram, bel of mail.</p>
         </PageHeader>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <ContactTile
             href={hasPhone ? `tel:+${CONTACT.phoneInternational}` : null}
             icon={<Phone size={18} aria-hidden="true" />}
@@ -120,8 +122,8 @@ export default function ContactPage() {
 
       <Ornament className="px-6" />
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[1fr_1.25fr] lg:px-8 lg:py-16">
-        <div className="reveal">
+      <section className="mx-auto grid max-w-6xl items-start gap-10 px-6 py-12 lg:grid-cols-[1fr_1.25fr] lg:px-8 lg:py-16">
+        <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-dark">
             De salon
           </p>
@@ -136,7 +138,7 @@ export default function ContactPage() {
           <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-primary/65">
             Belise werkt op vrijgegeven momenten. Kijk in de online agenda wanneer er plaats is.
           </p>
-          <p className="mt-5 max-w-sm text-[13px] leading-relaxed text-primary/55">
+          <p className="mt-5 max-w-sm text-[13px] leading-relaxed text-primary/65">
             {SALON.parking}
           </p>
           <div className="mt-8">
@@ -171,7 +173,7 @@ export default function ContactPage() {
                 </div>
               ))}
             </dl>
-            <p className="text-[13px] text-primary/55">{SALON.payment}</p>
+            <p className="text-[13px] text-primary/65">{SALON.payment}</p>
           </div>
         </div>
       </section>

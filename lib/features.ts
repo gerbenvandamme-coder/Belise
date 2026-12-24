@@ -7,3 +7,6 @@
  * achtergrond van de designer en worden nergens anders gebruikt (ook niet in het portfolio).
  */
 export const NAIL_DESIGNER_ENABLED = false;
+
+/** Teller voor de decemberactie in /admin → Klanten. Uitgezet op 22/12/2026. */
+export const DECEMBER_COUNTER_ENABLED = false;

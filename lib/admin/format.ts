@@ -51,9 +51,49 @@ export function formatTime(time: string): string {
 
 /** Verwacht een datumsleutel 'YYYY-MM-DD'. */
 export function formatDate(dateKey: string): string {
-  return new Date(`${dateKey}T12:00:00`).toLocaleDateString('nl-BE', {
+  const date = new Date(`${dateKey}T12:00:00`);
+  return date.toLocaleDateString('nl-BE', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    // Het jaar enkel tonen als het niet het huidige is, zoals in de historiek.
+    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
   });
+}
+
+/**
+ * Nummer zoals klanten het intypen ('0485/44.55.66', '+32 496 77 88 99') naar enkel cijfers
+ * met landcode, voor WhatsApp en om te zoeken. Zonder landcode gaan we uit van België.
+ */
+export function internationalPhone(raw: string): string {
+  const compact = raw.replace(/\(0\)/g, '').replace(/[^\d+]/g, '');
+  if (compact.startsWith('+')) return compact.slice(1);
+  if (compact.startsWith('00')) return compact.slice(2);
+  if (compact.startsWith('0')) return `32${compact.slice(1)}`;
+  return compact;
+}
+
+/** Kleine letters zonder accenten, zodat 'zoe' ook 'Zoë' vindt. */
+export function searchable(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ı/g, 'i')
+    .toLowerCase();
+}
+
+/** 'Vandaag', 'Morgen' of 'Gisteren' voor de weekdag, zodat een dag meteen herkenbaar is. */
+export function formatRelativeDate(dateKey: string, todayKey: string): string {
+  const days = Math.round(
+    (Date.parse(`${dateKey}T12:00:00Z`) - Date.parse(`${todayKey}T12:00:00Z`)) / 86_400_000,
+  );
+  const prefix = days === 0 ? 'Vandaag, ' : days === 1 ? 'Morgen, ' : days === -1 ? 'Gisteren, ' : '';
+  return `${prefix}${formatDate(dateKey)}`;
+}
+
+/** Telt dagen op bij een datumsleutel 'YYYY-MM-DD'. */
+export function addDays(dateKey: string, days: number): string {
+  const date = new Date(`${dateKey}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }

@@ -6,8 +6,7 @@ export const PORTFOLIO_BUCKET = 'portfolio';
 export const PORTFOLIO_CATEGORIES: readonly { id: PortfolioCategoryId; title: string }[] = [
   { id: 'nails', title: 'Nagels' },
   { id: 'hair', title: 'Haarverzorging' },
-  { id: 'waxing', title: 'Ontharing' },
-  { id: 'massage', title: 'Massage' },
+  // Ontharing en massage staan bewust niet in het portfolio: daar maak je geen resultaatfoto's van.
 ];
 
 export type PortfolioEntry = {
@@ -55,7 +54,7 @@ export function normalizeTag(raw: string): string | null {
 }
 
 export function rowToEntry(
-  row: PortfolioItemRow,
+  row: Pick<PortfolioItemRow, 'id' | 'category_id' | 'image_path' | 'title' | 'tags' | 'has_transparency'>,
   client: SupabaseClient<Database>,
 ): PortfolioEntry {
   const { data } = client.storage.from(PORTFOLIO_BUCKET).getPublicUrl(row.image_path);
@@ -75,12 +74,13 @@ export async function fetchPortfolio(client: SupabaseClient<Database>): Promise<
   try {
     const { data, error } = await client
       .from('portfolio_items')
-      .select('*')
+      // Geen select('*'): bezoekers mogen client_id niet lezen.
+      .select('id, category_id, image_path, title, tags, has_transparency')
       .eq('is_published', true)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false });
     if (error || !data) return [];
-    return (data as PortfolioItemRow[]).map((row) => rowToEntry(row, client));
+    return data.map((row) => rowToEntry(row, client));
   } catch {
     return [];
   }

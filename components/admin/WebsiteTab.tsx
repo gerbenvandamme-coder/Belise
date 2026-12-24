@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
+import AnnouncementSection from '@/components/admin/AnnouncementSection';
 import { supabase } from '@/lib/supabase';
 import { compressImage } from '@/lib/supabaseStorage';
 import { PORTFOLIO_BUCKET } from '@/lib/portfolio';
@@ -89,6 +90,7 @@ export default function WebsiteTab() {
       <p className="text-sm leading-relaxed text-primary/70">
         Wijzigingen staan binnen een minuut op de website.
       </p>
+      <AnnouncementSection />
       <AboutTextSection settings={settings} onSave={save} />
       <HeroPhotoSection settings={settings} onSave={save} />
       <SalonPhotosSection settings={settings} onSave={save} />
@@ -143,7 +145,7 @@ function AboutTextSection({ settings, onSave }: SectionProps) {
             className={`mt-2 ${INPUT_CLASS}`}
           />
         </label>
-        <p className="text-xs text-primary/55">Laat een lege regel tussen twee alinea&apos;s.</p>
+        <p className="text-xs text-primary/70">Laat een lege regel tussen twee alinea&apos;s.</p>
         {status && (
           <p role="status" className="text-sm text-primary/80">
             {status}
@@ -199,6 +201,7 @@ function HeroPhotoSection({ settings, onSave }: SectionProps) {
   }
 
   async function resetToDefault() {
+    if (!window.confirm('De oorspronkelijke foto terugzetten? Je huidige foto wordt verwijderd.')) return;
     setBusy(true);
     const ok = await onSave({
       [SITE_KEYS.heroPhoto]: '',
@@ -246,7 +249,7 @@ function HeroPhotoSection({ settings, onSave }: SectionProps) {
             className={`mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-accent-soft file:px-4 file:py-2 file:text-accent-dark ${FOCUS_RING}`}
           />
         </label>
-        <p className="text-xs leading-relaxed text-primary/55">
+        <p className="text-xs leading-relaxed text-primary/70">
           Met een uitgeknipte versie van dezelfde foto steken je hoofd en schouders boven het kader
           uit, zoals nu. Zonder uitsnede staat de foto gewoon in het kader. De ontwikkelaar kan de
           uitsnede ook voor je maken.
@@ -299,6 +302,7 @@ function SalonPhotosSection({ settings, onSave }: SectionProps) {
   }
 
   async function remove(path: string) {
+    if (!window.confirm('Deze foto definitief verwijderen?')) return;
     setBusy(true);
     const ok = await onSave({ [SITE_KEYS.salonPhotos]: JSON.stringify(paths.filter((item) => item !== path)) });
     if (ok) await removeSitePhoto(path);
@@ -316,16 +320,16 @@ function SalonPhotosSection({ settings, onSave }: SectionProps) {
           <p className="text-sm text-primary/70">Nog geen foto&apos;s. Tot dan toont de pagina een korte tekst.</p>
         )}
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {paths.map((path) => (
+          {paths.map((path, index) => (
             <li key={path} className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-canvas">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photoUrl(path)} alt="" className="h-full w-full object-cover" />
+              <img src={photoUrl(path)} alt={`Salonfoto ${index + 1}`} className="h-full w-full object-cover" />
               <button
                 type="button"
-                aria-label="Foto verwijderen"
+                aria-label={`Salonfoto ${index + 1} verwijderen`}
                 disabled={busy}
                 onClick={() => void remove(path)}
-                className={`absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-card/90 text-primary ${FOCUS_RING}`}
+                className={`absolute right-2 top-2 flex h-12 w-12 items-center justify-center rounded-full bg-card/90 text-primary ${FOCUS_RING}`}
               >
                 <Trash2 size={15} aria-hidden="true" />
               </button>

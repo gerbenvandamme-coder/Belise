@@ -45,7 +45,6 @@ export const GROUP_INFO: Record<string, InfoBlock> = {
     description:
       'Een snit afgestemd op je haartype en gezicht, eventueel gecombineerd met een kleuring en brushing.',
     tips: [
-      'De prijs hangt af van je haarlengte: kies kort, midden of lang bij het boeken.',
       'Kleuring doen we vanaf 16 jaar.',
     ],
   },
@@ -53,6 +52,7 @@ export const GROUP_INFO: Record<string, InfoBlock> = {
     description:
       'Mèches en balayage geven licht en diepte aan je haar. Bij mèches worden lokken van aan de inplant gekleurd, balayage geeft een zachtere, verlopen overgang.',
     tips: [
+      'De prijs hangt af van je haarlengte: kies kort, midden of lang bij het boeken.',
       '"Deels" betekent enkel de bovenkant of het gezicht; "volledig" het hele hoofd.',
       'Inwerktijd is inbegrepen in de geplande duur.',
       'Bij brushing en balayage wordt je haar ter plaatse gewassen.',
@@ -60,7 +60,7 @@ export const GROUP_INFO: Record<string, InfoBlock> = {
     ],
   },
   Massage: {
-    description: 'Even helemaal tot rust komen. Het aanbod wordt binnenkort aangevuld.',
+    description: 'Even helemaal tot rust komen.',
   },
 };
 

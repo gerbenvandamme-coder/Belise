@@ -41,7 +41,7 @@ export default async function TreatmentsPage() {
           eyebrow="Behandelingen & tarieven"
           title={
             <>
-              Zorg die bij <span className="italic text-accent">jou</span> past
+              Zorg die bij <span className="text-accent">jou</span> past
             </>
           }
         >

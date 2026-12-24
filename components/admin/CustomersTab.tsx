@@ -1,16 +1,23 @@
 'use client';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Phone } from 'lucide-react';
 import DecemberCounter from '@/components/admin/DecemberCounter';
+import { ContactButtons } from '@/components/admin/AgendaTab';
 import PhotoThumbs from '@/components/admin/PhotoThumbs';
+import Switch from '@/components/admin/Switch';
+import { useToast } from '@/components/admin/Toast';
+import { eraseClient as eraseClientData } from '@/lib/admin/eraseClient';
+import { adminHref, useUnsavedGuard } from '@/lib/admin/nav';
+import { DECEMBER_COUNTER_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 import {
   BOOKING_STATUS_LABELS,
   formatDate,
   formatEuro,
   formatTime,
+  internationalPhone,
   parseTreatments,
+  searchable,
 } from '@/lib/admin/format';
 import {
   BUTTON_PRIMARY,
@@ -21,13 +28,10 @@ import {
   SECTION_LABEL,
 } from '@/lib/admin/ui';
 import type { AdminProfileRow, BookingRow } from '@/lib/database.types';
-import { BOOKING_BUCKET } from '@/lib/supabaseStorage';
-import { PORTFOLIO_BUCKET } from '@/lib/portfolio';
 
-export default function CustomersTab() {
+export default function CustomersTab({ selectedId }: { selectedId: string | null }) {
   const [profiles, setProfiles] = useState<AdminProfileRow[] | null>(null);
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -53,40 +57,55 @@ export default function CustomersTab() {
     };
   }, [reloadToken]);
 
-  const needle = query.trim().toLowerCase();
-
-  const visible = useMemo(
-    () =>
-      (profiles ?? []).filter(
-        (profile) =>
-          !needle ||
-          [profile.full_name, profile.email, profile.phone ?? ''].some((value) =>
-            value.toLowerCase().includes(needle),
-          ),
-      ),
-    [profiles, needle],
+  // De beheerder zelf is geen klant.
+  const clients = useMemo(
+    () => (profiles ?? []).filter((profile) => profile.role === 'client'),
+    [profiles],
   );
 
-  const selected = profiles?.find((profile) => profile.id === selectedId) ?? null;
+  const visible = useMemo(() => {
+    const words = searchable(query).split(/\s+/).filter(Boolean);
+    const isPhone = /^[\d\s+/().-]+$/.test(query.trim());
+    const digits = isPhone ? internationalPhone(query) : '';
+    return clients.filter((profile) => {
+      if (digits) return internationalPhone(profile.phone ?? '').includes(digits);
+      const text = searchable(`${profile.full_name} ${profile.email}`);
+      return words.every((word) => text.includes(word));
+    });
+  }, [clients, query]);
+
+  const selected = clients.find((profile) => profile.id === selectedId) ?? null;
 
   if (selected) {
     return (
       <CustomerDossier
         key={selected.id}
         profile={selected}
-        onBack={() => setSelectedId(null)}
         onSaved={() => setReloadToken((token) => token + 1)}
         onDeleted={() => {
-          setSelectedId(null);
+          window.location.hash = adminHref('klanten');
           setReloadToken((token) => token + 1);
         }}
       />
     );
   }
 
+  if (selectedId) {
+    return (
+      <div className="space-y-4">
+        <a href={adminHref('klanten')} className={BUTTON_SECONDARY}>
+          Terug naar klanten
+        </a>
+        <p role={error ? 'alert' : 'status'} className="text-sm text-primary/80">
+          {error ?? (profiles === null ? 'Klant laden…' : 'Deze klant bestaat niet (meer).')}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <DecemberCounter profiles={profiles} />
+      {DECEMBER_COUNTER_ENABLED && <DecemberCounter profiles={profiles} />}
 
       <label className="block text-sm text-primary/80">
         Zoek op naam, e-mail of telefoon
@@ -105,15 +124,23 @@ export default function CustomersTab() {
       )}
       {profiles === null && !error && <p className="text-sm text-primary/70">Klanten laden…</p>}
       {profiles !== null && visible.length === 0 && (
-        <p className="text-sm text-primary/70">Geen klanten gevonden.</p>
+        <p className="text-sm text-primary/80">
+          {clients.length === 0
+            ? 'Nog geen klanten. Wie een account maakt op de site, verschijnt hier vanzelf.'
+            : `Geen klant gevonden voor "${query.trim()}".`}
+        </p>
+      )}
+      {visible.length > 0 && (
+        <p role="status" className="text-sm text-primary/75">
+          {visible.length} {visible.length === 1 ? 'klant' : 'klanten'}
+        </p>
       )}
 
       <ul className="space-y-2">
         {visible.map((profile) => (
           <li key={profile.id}>
-            <button
-              type="button"
-              onClick={() => setSelectedId(profile.id)}
+            <a
+              href={adminHref('klanten', profile.id)}
               className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-taupe/40 bg-card px-4 py-3 text-left hover:bg-canvas ${FOCUS_RING}`}
             >
               <span className="font-medium text-primary">
@@ -123,11 +150,16 @@ export default function CustomersTab() {
                     {profile.no_show_count}× no-show
                   </span>
                 )}
+                {profile.online_booking_blocked && (
+                  <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-800">
+                    geblokkeerd
+                  </span>
+                )}
               </span>
-              <span className="truncate text-xs text-primary/60">
+              <span className="truncate text-sm text-primary/70">
                 {profile.phone ?? profile.email}
               </span>
-            </button>
+            </a>
           </li>
         ))}
       </ul>
@@ -137,14 +169,15 @@ export default function CustomersTab() {
 
 type CustomerDossierProps = {
   profile: AdminProfileRow;
-  onBack: () => void;
   onSaved: () => void;
   onDeleted: () => void;
 };
 
-function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossierProps) {
+function CustomerDossier({ profile, onSaved, onDeleted }: CustomerDossierProps) {
+  const toast = useToast();
   const [noShows, setNoShows] = useState(profile.no_show_count ?? 0);
   const [photoConsent, setPhotoConsent] = useState(profile.photo_consent === true);
+  const [blocked, setBlocked] = useState(profile.online_booking_blocked === true);
   const [flagStatus, setFlagStatus] = useState<string | null>(null);
   const [confirmErase, setConfirmErase] = useState(false);
   const [eraseText, setEraseText] = useState('');
@@ -155,6 +188,12 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
   const [bookings, setBookings] = useState<BookingRow[] | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const dirty =
+    hairFormula.trim() !== (profile.hair_color_formula ?? '') ||
+    nailPreferences.trim() !== (profile.nail_preferences ?? '') ||
+    internalNotes.trim() !== (profile.internal_notes ?? '');
+  useUnsavedGuard(dirty);
 
   useEffect(() => {
     let cancelled = false;
@@ -196,14 +235,18 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
 
     setSaving(false);
     if (error) {
-      setStatus('Opslaan mislukt. Probeer opnieuw.');
+      setStatus('Opslaan mislukt. Je tekst staat er nog; probeer opnieuw.');
       return;
     }
-    setStatus('Dossier opgeslagen.');
+    toast('Notities opgeslagen.');
     onSaved();
   }
 
-  async function saveFlags(patch: { no_show_count?: number; photo_consent?: boolean }) {
+  async function saveFlags(patch: {
+    no_show_count?: number;
+    photo_consent?: boolean;
+    online_booking_blocked?: boolean;
+  }) {
     setFlagStatus(null);
     const update = {
       ...patch,
@@ -219,7 +262,9 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
     setFlagStatus(
       patch.photo_consent === false
         ? 'Toestemming ingetrokken. Gekoppelde portfoliofoto\'s zijn offline gehaald.'
-        : 'Opgeslagen.',
+        : patch.online_booking_blocked === true
+          ? 'Geblokkeerd: deze klant kan niet meer online boeken. Bestaande afspraken blijven staan.'
+          : 'Opgeslagen.',
     );
     onSaved();
     return true;
@@ -239,31 +284,25 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
     if (!(await saveFlags({ photo_consent: next }))) setPhotoConsent(!next);
   }
 
-  /** Wist alles van deze klant: foto's in de opslag, afspraken, portfolio-koppelingen en het account. */
+  async function toggleBlocked() {
+    const next = !blocked;
+    setBlocked(next);
+    if (!(await saveFlags({ online_booking_blocked: next }))) setBlocked(!next);
+  }
+
   async function eraseClient() {
     setErasing(true);
     setFlagStatus(null);
-    const [{ data: ownBookings }, { data: ownPhotos }] = await Promise.all([
-      supabase.from('bookings').select('*').eq('client_id', profile.id),
-      supabase.from('portfolio_items').select('*').eq('client_id', profile.id),
-    ]);
-    const referencePaths = (ownBookings ?? [])
-      .flatMap((booking) => [booking.reference_now_path, booking.inspiration_path])
-      .filter((path): path is string => Boolean(path));
-    const portfolioPaths = (ownPhotos ?? []).map((item) => item.image_path);
-    if (referencePaths.length > 0) {
-      await supabase.storage.from(BOOKING_BUCKET).remove(referencePaths);
-    }
-    if (portfolioPaths.length > 0) {
-      await supabase.storage.from(PORTFOLIO_BUCKET).remove(portfolioPaths);
-    }
-
-    const { error } = await supabase.rpc('admin_delete_client', { p_client_id: profile.id });
-    setErasing(false);
-    if (error) {
-      setFlagStatus('Wissen mislukt. Probeer opnieuw of contacteer de ontwikkelaar.');
+    try {
+      await eraseClientData(profile.id);
+    } catch {
+      setErasing(false);
+      toast('Wissen is niet volledig gelukt. Probeer opnieuw of contacteer de ontwikkelaar.', {
+        tone: 'error',
+      });
       return;
     }
+    toast(`Alle gegevens van ${profile.full_name} zijn gewist.`);
     onDeleted();
   }
 
@@ -271,9 +310,9 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
 
   return (
     <div className="space-y-8">
-      <button type="button" onClick={onBack} className={BUTTON_SECONDARY}>
+      <a href={adminHref('klanten')} className={BUTTON_SECONDARY}>
         Terug naar klanten
-      </button>
+      </a>
 
       <section aria-labelledby="contact-heading" className={`${CARD_CLASS} space-y-3`}>
         <h2 id="contact-heading" className={SECTION_LABEL}>
@@ -281,19 +320,18 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
         </h2>
         <p className="font-serif text-2xl text-primary">{profile.full_name}</p>
         {profile.phone ? (
-          <a
-            href={`tel:${profile.phone}`}
-            className={`inline-flex min-h-12 items-center gap-2 text-sm text-accent-dark underline-offset-4 hover:underline ${FOCUS_RING}`}
-          >
-            <Phone aria-hidden="true" className="h-4 w-4" />
-            {profile.phone}
-          </a>
+          <ContactButtons phone={profile.phone} />
         ) : (
-          <p className="text-sm text-primary/60">Geen telefoonnummer bekend</p>
+          <p className="text-sm text-primary/70">Geen telefoonnummer bekend</p>
         )}
-        <p className="break-all text-sm text-primary/80">{profile.email}</p>
+        <a
+          href={`mailto:${profile.email}`}
+          className={`inline-flex min-h-12 items-center break-all text-sm text-accent-dark underline-offset-4 hover:underline ${FOCUS_RING}`}
+        >
+          {profile.email}
+        </a>
         {hasAllergy && (
-          <p role="alert" className="rounded-2xl bg-red-700 px-4 py-3 text-sm font-semibold text-white">
+          <p className="rounded-2xl bg-red-700 px-4 py-3 text-sm font-semibold text-white">
             Allergie: {profile.allergies}
           </p>
         )}
@@ -301,13 +339,13 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
 
       <section aria-labelledby="flags-heading" className={`${CARD_CLASS} space-y-5`}>
         <h2 id="flags-heading" className={SECTION_LABEL}>
-          No-shows & fototoestemming
+          No-shows, blokkade & fototoestemming
         </h2>
 
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="font-medium text-primary">No-shows</p>
-            <p className="text-xs text-primary/60">
+            <p className="text-xs text-primary/70">
               Telt automatisch mee als je een afspraak op &quot;No-show&quot; zet.
             </p>
           </div>
@@ -340,30 +378,33 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
 
         <div className="flex items-center justify-between gap-3 border-t border-taupe/30 pt-5">
           <div>
+            <p className="font-medium text-primary">Online boeken blokkeren</p>
+            <p className="text-xs text-primary/70">
+              Jij beslist. Geblokkeerde klanten kunnen enkel nog via een bericht een afspraak vragen.
+            </p>
+          </div>
+          <Switch
+            checked={blocked}
+            label="Online boeken blokkeren" tone="danger"
+            onChange={() => void toggleBlocked()}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-taupe/30 pt-5">
+          <div>
             <p className="font-medium text-primary">Fototoestemming</p>
-            <p className="text-xs text-primary/60">
+            <p className="text-xs text-primary/70">
               Foto&apos;s van het resultaat mogen in het portfolio en op Instagram.
               {profile.photo_consent_at && photoConsent
                 ? ` Sinds ${new Date(profile.photo_consent_at).toLocaleDateString('nl-BE')}.`
                 : ''}
             </p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={photoConsent}
-            aria-label="Fototoestemming"
-            onClick={() => void toggleConsent()}
-            className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${FOCUS_RING} ${
-              photoConsent ? 'bg-accent' : 'bg-taupe/60'
-            }`}
-          >
-            <span
-              className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${
-                photoConsent ? 'translate-x-6' : ''
-              }`}
-            />
-          </button>
+          <Switch
+            checked={photoConsent}
+            label="Fototoestemming"
+            onChange={() => void toggleConsent()}
+          />
         </div>
 
         {flagStatus && (
@@ -375,7 +416,7 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
 
       <form onSubmit={handleSave} className={`${CARD_CLASS} space-y-4`}>
         <h2 className={SECTION_LABEL}>Interne salonnotities</h2>
-        <p className="text-xs text-primary/60">Alleen zichtbaar voor de salon.</p>
+        <p className="text-xs text-primary/70">Alleen zichtbaar voor de salon.</p>
 
         <label className="block text-sm text-primary/80">
           Haarkleur & verfformule
@@ -413,8 +454,8 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
           </p>
         )}
 
-        <button type="submit" disabled={saving} className={`${BUTTON_PRIMARY} w-full`}>
-          {saving ? 'Opslaan…' : 'Dossier opslaan'}
+        <button type="submit" disabled={saving || !dirty} className={`${BUTTON_PRIMARY} w-full`}>
+          {saving ? 'Opslaan…' : dirty ? 'Notities opslaan' : 'Alles is opgeslagen'}
         </button>
       </form>
 
@@ -433,7 +474,7 @@ function CustomerDossier({ profile, onBack, onSaved, onDeleted }: CustomerDossie
                 {formatDate(booking.booking_date)} · {formatTime(booking.start_time)} –{' '}
                 {formatTime(booking.end_time)}
               </p>
-              <p className="text-xs uppercase tracking-widest text-primary/60">
+              <p className="text-xs uppercase tracking-widest text-primary/70">
                 {BOOKING_STATUS_LABELS[booking.status]}
               </p>
               <ul className="text-sm text-primary/80">

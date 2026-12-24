@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/site';
 
-const PRIVATE = ['/admin', '/account', '/auth', '/booking/success', '/booking/failed'];
+const PRIVATE = ['/admin', '/account', '/auth'];
 
 /** Zoekmachines en AI-assistenten mogen de publieke pagina's lezen; accounts en beheer niet. */
 export default function robots(): MetadataRoute.Robots {

@@ -41,7 +41,7 @@ export const TREATMENT_CATEGORIES: readonly TreatmentCategory[] = [
   {
     id: 'nails',
     title: 'Nagels',
-    subtitle: 'Verzorgde nagels en professionele styling',
+    subtitle: 'Gelnagels en manicure',
     image: '/assets/treatments/Nails.jpg',
     treatments: [
       {
@@ -106,7 +106,7 @@ export const TREATMENT_CATEGORIES: readonly TreatmentCategory[] = [
   {
     id: 'waxing',
     title: 'Ontharing',
-    subtitle: 'Gladde huid met een zorgvuldige behandeling',
+    subtitle: 'Met wax, van wenkbrauwen tot benen',
     image: '/assets/treatments/Brows_and_lashes.jpg',
     treatments: [
       { id: 'bovenlip', title: 'Bovenlip', priceEuro: 6, activeDurationMin: 10 },
@@ -121,7 +121,7 @@ export const TREATMENT_CATEGORIES: readonly TreatmentCategory[] = [
   {
     id: 'hair',
     title: 'Haarverzorging',
-    subtitle: 'Prachtig vallend haar en professionele styling',
+    subtitle: 'Van een snit tot balayage',
     image: '/assets/treatments/Hair_and_styling.jpg',
     treatments: [
       {
@@ -268,6 +268,20 @@ export function getDurationRange(item: TreatmentItem): { min: number; max: numbe
   const active = getRange(item.activeDurationMin);
   const processing = getRange(item.processingDurationMin ?? 0);
   return { min: active.min + processing.min, max: active.max + processing.max };
+}
+
+/** Een supplement kan niet los geboekt worden en telt dus niet mee voor de vanaf-prijs. */
+const isSupplement = (item: TreatmentItem) => item.id.startsWith('supplement-');
+
+/** Behandelingen die op zich staan, zonder supplementen. */
+export function getMainTreatments(category: TreatmentCategory): TreatmentItem[] {
+  const main = category.treatments.filter((item) => !isSupplement(item));
+  return main.length > 0 ? main : [...category.treatments];
+}
+
+/** Laagste prijs voor een echte behandeling in de categorie. */
+export function getStartingPrice(category: TreatmentCategory): number {
+  return Math.min(...getMainTreatments(category).map((item) => getPriceRange(item).min));
 }
 
 /** Geeft een prijs weer zoals de rest van de site, bijvoorbeeld "€55". */

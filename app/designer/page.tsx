@@ -112,7 +112,7 @@ export default function DesignerPage() {
           Nagel Designer
         </p>
         <h1 className="mt-5 font-serif text-4xl font-normal leading-[1.08] tracking-[-0.015em] text-primary sm:text-5xl">
-          Test je <span className="italic text-accent">ideale</span> set
+          Test je <span className="text-accent">ideale</span> set
         </h1>
         <p className="mt-6 text-base leading-relaxed text-primary/70">
           Kies vorm, lengte, kleur en finish en zie direct het resultaat. Daarna kun je de set

@@ -1,4 +1,4 @@
-import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -16,10 +16,20 @@ if (!isSupabaseConfigured) {
 }
 
 /**
- * Browser-client. Sessies worden in de browser bewaard, dus er is geen server-tussenkomst.
+ * Browser-client. De sessie staat in localStorage en bewust niet in cookies: cookies gaan bij elke
+ * pagina mee naar de hosting, en het token bevat klantgegevens. De server heeft de sessie niet nodig.
  * Gebruik nooit de service-role key in deze applicatie.
  */
-export const supabase = createBrowserClient<Database>(
+export const supabase = createClient<Database>(
   supabaseUrl || 'https://supabase-niet-geconfigureerd.invalid',
   supabaseAnonKey || 'ontbreekt',
+  { auth: { flowType: 'pkce' } },
 );
+
+/** Vroegere versies bewaarden de sessie in cookies (sb-…-auth-token). Die ruimen we op. */
+if (typeof document !== 'undefined') {
+  for (const part of document.cookie.split(';')) {
+    const name = part.split('=')[0].trim();
+    if (/^sb-.+-auth-token/.test(name)) document.cookie = `${name}=; Max-Age=0; path=/`;
+  }
+}

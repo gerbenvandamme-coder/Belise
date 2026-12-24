@@ -13,7 +13,7 @@ import {
 } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Clock, Info, Plus, Repeat2, X } from 'lucide-react';
 import { ITEM_NOTE, infoFor } from '@/lib/treatmentInfo';
 import { conflictReason, conflictsWith, sanitizeSelection, toggleWithRules } from '@/lib/treatmentRules';
@@ -24,9 +24,11 @@ import {
   formatPrice,
   formatPriceRange,
   getDurationRange,
+  getMainTreatments,
   getPriceEuro,
   getPriceRange,
   getProcessingDurationMin,
+  getStartingPrice,
   getTotalDurationMin,
   hasLengthOptions,
   type TreatmentCategory,
@@ -216,7 +218,7 @@ function TreatmentRow({ item, onInfo }: { item: TreatmentItem; onInfo: () => voi
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-medium leading-snug text-stone-900">{item.title}</span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-primary/55">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-primary/65">
             <span className="inline-flex items-center gap-1">
               <Clock size={12} aria-hidden="true" />
               {formatDurationRange(duration.min, duration.max)}
@@ -281,7 +283,7 @@ function GroupPanel({
             />
             <span className="min-w-0">
               <span className="block font-serif text-xl leading-tight text-stone-900">{group.label}</span>
-              <span className="mt-0.5 block text-[12px] text-primary/55">
+              <span className="mt-0.5 block text-[12px] text-primary/65">
                 {group.items.length} behandeling{group.items.length === 1 ? '' : 'en'} ·{' '}
                 {formatPriceRange(range.min, range.max)}
               </span>
@@ -345,8 +347,8 @@ function CategoryCard({
   const [openGroup, setOpenGroup] = useState<string | null>(groups[0]?.label ?? null);
   const headingId = useId();
   const panelId = useId();
-  const range = rangeOf(category.treatments);
-  const duration = durationOf(category.treatments);
+  const main = getMainTreatments(category);
+  const duration = durationOf(main);
 
   return (
     <article
@@ -375,7 +377,7 @@ function CategoryCard({
           {category.image ? (
             <Image
               src={category.image}
-              alt={`${category.title} bij Belise in Opwijk`}
+              alt={`Sfeerbeeld: ${category.title.toLowerCase()}`}
               fill
               priority={index < 2}
               sizes="(min-width: 768px) 46vw, 100vw"
@@ -386,9 +388,6 @@ function CategoryCard({
           ) : (
             <span className="absolute inset-0 bg-gradient-to-br from-[#EBCFD4] via-[#F2E3DC] to-[#EEE2D2]" />
           )}
-          <span className="absolute left-4 top-4 rounded-full bg-gradient-to-br from-[#7A4652] to-[#A46F79] px-3 py-1 text-[11px] font-semibold tracking-[0.18em] text-canvas shadow-sm">
-            {String(index + 1).padStart(2, '0')}
-          </span>
         </span>
 
         <span className="relative -mt-10 flex min-w-0 flex-1 flex-col justify-between gap-5 p-6 sm:p-8 md:-ml-14 md:mt-0">
@@ -424,7 +423,7 @@ function CategoryCard({
 
           <span className="relative block">
             <span className="flex flex-wrap gap-1.5">
-              {groups.map((group) => (
+              {!single && groups.map((group) => (
                 <span
                   key={group.label}
                   className="rounded-full border border-taupe/50 bg-white/50 px-3 py-1 text-[12px] text-primary/75"
@@ -433,18 +432,18 @@ function CategoryCard({
                 </span>
               ))}
             </span>
-            <span className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-2">
+            <span className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-2 sm:gap-x-8">
               <span>
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-primary/50">Vanaf</span>
-                <span className="font-serif text-2xl leading-none text-primary">{formatPrice(range.min)}</span>
+                <span className="block text-[11px] uppercase tracking-[0.18em] text-primary/65">Vanaf</span>
+                <span className="font-serif text-2xl leading-none text-primary">{formatPrice(getStartingPrice(category))}</span>
               </span>
               <span>
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-primary/50">Duur</span>
+                <span className="block text-[11px] uppercase tracking-[0.18em] text-primary/65">Duur</span>
                 <span className="text-[14px] text-primary/75">{formatDurationRange(duration.min, duration.max)}</span>
               </span>
               <span>
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-primary/50">Aanbod</span>
-                <span className="text-[14px] text-primary/75">{category.treatments.length} behandelingen</span>
+                <span className="block text-[11px] uppercase tracking-[0.18em] text-primary/65">Aanbod</span>
+                <span className="text-[14px] text-primary/75">{main.length} behandelingen</span>
               </span>
             </span>
           </span>
@@ -551,10 +550,12 @@ function SelectionBar({ byId }: { byId: ReadonlyMap<string, TreatmentItem> }) {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.3, ease: EASE }}
-                  className="flex items-start gap-2 border-b border-white/15 bg-black/10 px-5 py-3 text-[13px] leading-snug text-canvas/95"
+                  className="overflow-hidden bg-black/10 text-[13px] leading-snug text-canvas/95"
                 >
-                  <Repeat2 size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
-                  {selection.notice}
+                  <span className="flex items-start gap-2 border-b border-white/15 px-5 py-3">
+                    <Repeat2 size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+                    {selection.notice}
+                  </span>
                 </motion.p>
               )}
             </AnimatePresence>
@@ -567,27 +568,37 @@ function SelectionBar({ byId }: { byId: ReadonlyMap<string, TreatmentItem> }) {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.35, ease: EASE }}
-                  className="max-h-[45vh] overflow-y-auto border-b border-white/15 px-3 pt-3"
+                  className="max-h-[45vh] overflow-y-auto px-3 shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)]"
                 >
-                  {items.map((item) => {
-                    const range = getPriceRange(item);
-                    return (
-                      <li key={item.id} className="flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-white/10">
-                        <span className="min-w-0 flex-1 truncate text-[14px]">{item.title}</span>
-                        <span className="shrink-0 text-[13px] tabular-nums text-canvas/80">
-                          {formatPriceRange(range.min, range.max)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => selection.remove(item.id)}
-                          aria-label={`${item.title} verwijderen`}
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-canvas/80 transition-colors hover:bg-white/15 hover:text-canvas ${FOCUS}`}
+                  <li aria-hidden="true" className="h-3" />
+                  <AnimatePresence initial={false}>
+                    {items.map((item) => {
+                      const range = getPriceRange(item);
+                      return (
+                        <motion.li
+                          key={item.id}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.22, ease: EASE }}
+                          className="overflow-hidden"
                         >
-                          <X size={15} aria-hidden="true" />
-                        </button>
-                      </li>
-                    );
-                  })}
+                          <div className="flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-white/10">
+                            <span className="min-w-0 flex-1 truncate text-[14px]">{item.title}</span>
+                            <span className="shrink-0 text-[13px] tabular-nums text-canvas/80">
+                              {formatPriceRange(range.min, range.max)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => selection.remove(item.id)}
+                              aria-label={`${item.title} verwijderen`}
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-canvas/80 transition-colors hover:bg-white/15 hover:text-canvas ${FOCUS}`}
+                            >
+                              <X size={15} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </motion.li>
+                      );
+                    })}
+                  </AnimatePresence>
                   <li className="flex justify-end px-2 pb-2 pt-1">
                     <button
                       type="button"
@@ -619,7 +630,7 @@ function SelectionBar({ byId }: { byId: ReadonlyMap<string, TreatmentItem> }) {
                   {items.length}
                 </motion.span>
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-canvas/75">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-canvas/75">
                     Jouw afspraak
                   </span>
                   <span className="block truncate text-[14px]">
@@ -629,7 +640,7 @@ function SelectionBar({ byId }: { byId: ReadonlyMap<string, TreatmentItem> }) {
                 <ChevronUp
                   size={16}
                   aria-hidden="true"
-                  className={`ml-auto shrink-0 text-canvas/70 transition-transform duration-300 ${expanded ? '' : 'rotate-180'}`}
+                  className={`ml-auto shrink-0 text-canvas/70 transition-transform duration-300 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
                 />
               </button>
               <Link
@@ -754,27 +765,27 @@ function DialogBody({
           <div className="mt-5 grid grid-cols-3 gap-2">
             {LENGTH_OPTIONS.map((length) => (
               <div key={length} className="rounded-2xl bg-canvas px-3 py-3 text-center ring-1 ring-taupe/30">
-                <p className="text-[10px] uppercase tracking-[0.16em] text-primary/55">{LENGTH_LABELS[length]}</p>
+                <p className="text-[11px] uppercase tracking-[0.16em] text-primary/65">{LENGTH_LABELS[length]}</p>
                 <p className="mt-1 font-serif text-xl text-stone-900">{formatPrice(getPriceEuro(item, length))}</p>
-                <p className="text-[11px] text-primary/55">{getTotalDurationMin(item, length)} min</p>
+                <p className="text-[11px] text-primary/65">{getTotalDurationMin(item, length)} min</p>
               </div>
             ))}
           </div>
         ) : (
           <div className="mt-5 flex items-center gap-6 rounded-2xl bg-canvas px-5 py-4 ring-1 ring-taupe/30">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.16em] text-primary/55">Prijs</p>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-primary/65">Prijs</p>
               <p className="font-serif text-2xl text-stone-900">{formatPriceRange(price.min, price.max)}</p>
             </div>
             <span aria-hidden="true" className="h-10 w-px bg-taupe/40" />
             <div>
-              <p className="text-[10px] uppercase tracking-[0.16em] text-primary/55">Duur</p>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-primary/65">Duur</p>
               <p className="text-[15px] text-primary">{getTotalDurationMin(item)} min</p>
             </div>
           </div>
         )}
         {processing > 0 && (
-          <p className="mt-2 text-[12px] text-primary/55">Inclusief inwerktijd van ongeveer {processing} minuten.</p>
+          <p className="mt-2 text-[12px] text-primary/65">Inclusief inwerktijd van ongeveer {processing} minuten.</p>
         )}
 
         {info && (
@@ -795,7 +806,7 @@ function DialogBody({
 
         <ConflictHint item={item} />
 
-        <p className="mt-5 text-[11px] leading-relaxed text-primary/45">
+        <p className="mt-5 text-[11px] leading-relaxed text-primary/65">
           Richtprijs. De definitieve prijs hangt af van lengte, design en een eventuele oude set.
         </p>
 
@@ -831,6 +842,48 @@ function ConflictHint({ item }: { item: TreatmentItem }) {
 
 /* --------------------------------------------------------------- lijst ---- */
 
+/** Even lang als de langste hoogte-overgang van een categoriekaart (duration-700), plus marge. */
+const HOLD_MS = 800;
+/** Afstand onder de vaste kopbalk, gelijk aan scroll-mt-28. */
+const HEADER_OFFSET = 112;
+
+/**
+ * Houdt een categoriekaart op haar plaats terwijl een andere kaart erboven dichtklapt.
+ * Zonder dit schuift de kop waarop je net tikte uit beeld. Met `toTop` glijdt de kaart in
+ * dezelfde beweging naar de bovenkant. Scrollt de bezoeker zelf, dan stopt het meteen.
+ */
+function holdCard(id: string, toTop: boolean): () => void {
+  const card = document.getElementById(id);
+  if (!card) return () => undefined;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const from = card.getBoundingClientRect().top;
+  const to = toTop ? HEADER_OFFSET : from;
+  const start = performance.now();
+  let frame = 0;
+
+  const stop = () => {
+    window.cancelAnimationFrame(frame);
+    window.removeEventListener('wheel', stop);
+    window.removeEventListener('touchstart', stop);
+    window.removeEventListener('keydown', stop);
+  };
+  const step = () => {
+    const elapsed = performance.now() - start;
+    const progress = reduceMotion ? 1 : Math.min(1, elapsed / (HOLD_MS - 100));
+    const target = from + (to - from) * (1 - (1 - progress) ** 3);
+    const delta = card.getBoundingClientRect().top - target;
+    if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' });
+    if (elapsed < HOLD_MS) frame = window.requestAnimationFrame(step);
+    else stop();
+  };
+
+  window.addEventListener('wheel', stop, { passive: true });
+  window.addEventListener('touchstart', stop, { passive: true });
+  window.addEventListener('keydown', stop);
+  frame = window.requestAnimationFrame(step);
+  return stop;
+}
+
 export default function TreatmentCatalog({ categories }: { categories: readonly TreatmentCategory[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const byId = useMemo(
@@ -840,6 +893,14 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
   const selection = useSelectionState(byId);
   const [selected, setSelected] = useState<Selected | null>(null);
   const close = useCallback(() => setSelected(null), []);
+
+  const stopHold = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopHold.current?.(), []);
+  const openCard = (id: string, toTop: boolean) => {
+    stopHold.current?.();
+    stopHold.current = holdCard(id, toTop);
+    setOpenId(id);
+  };
 
   // Link met #nails, #waxing ... opent die categorie meteen.
   useEffect(() => {
@@ -854,7 +915,13 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
           <a
             key={category.id}
             href={`#${category.id}`}
-            onClick={() => setOpenId(category.id)}
+            onClick={(event) => {
+              // Ctrl/cmd-klik opent gewoon een nieuw tabblad.
+              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              window.history.replaceState(null, '', `#${category.id}`);
+              openCard(category.id, true);
+            }}
             className={`rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${FOCUS} ${
               openId === category.id
                 ? 'bg-gradient-to-br from-[#7A4652] to-[#A46F79] text-canvas shadow-sm'
@@ -873,7 +940,7 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
             category={category}
             index={index}
             open={openId === category.id}
-            onToggle={() => setOpenId((current) => (current === category.id ? null : category.id))}
+            onToggle={() => (openId === category.id ? setOpenId(null) : openCard(category.id, false))}
             onInfo={(item, group) => setSelected({ item, group, category })}
           />
         ))}
@@ -882,8 +949,11 @@ export default function TreatmentCatalog({ categories }: { categories: readonly 
       {/* Ruimte zodat de zwevende balk de laatste kaart niet bedekt. */}
       {selection.ids.length > 0 && <div aria-hidden="true" className="h-24" />}
 
-      <SelectionBar byId={byId} />
-      <InfoDialog selected={selected} onClose={close} />
+      {/* Volgt "minder beweging" van het toestel: dan enkel nog vervagen, niet schuiven. */}
+      <MotionConfig reducedMotion="user">
+        <SelectionBar byId={byId} />
+        <InfoDialog selected={selected} onClose={close} />
+      </MotionConfig>
     </SelectionContext.Provider>
   );
 }
