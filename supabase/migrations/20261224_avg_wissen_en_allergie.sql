@@ -53,25 +53,44 @@ revoke execute on function public.delete_own_account() from public, anon;
 grant execute on function public.delete_own_account() to authenticated;
 
 -- 2. Afspraken van eerder verwijderde accounts ----------------------------------------
-update public.bookings
-set client_notes = null,
-    nail_design = null,
-    reference_now_path = null,
-    inspiration_path = null,
-    photo_social_consent = false
-where client_id is null;
+-- Een afspraak zonder account kan later ook een telefonische afspraak zijn, die de salon zelf
+-- inplant (guest_name). Bestaat die kolom al, dan blijven zulke afspraken ongemoeid.
+do $$
+declare
+  v_filter text := 'client_id is null';
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'bookings' and column_name = 'guest_name'
+  ) then
+    v_filter := v_filter || ' and guest_name is null';
+  end if;
 
-update public.bookings
-set status = 'cancelled', cancelled_at = now(), cancelled_by = 'client'
-where client_id is null
-  and status in ('pending', 'confirmed')
-  and (booking_date + start_time) > (now() at time zone 'Europe/Brussels');
+  execute 'update public.bookings
+    set client_notes = null, nail_design = null, reference_now_path = null, inspiration_path = null,
+        photo_social_consent = false
+    where ' || v_filter;
+
+  execute 'update public.bookings
+    set status = ''cancelled'', cancelled_at = now(), cancelled_by = ''client''
+    where ' || v_filter || '
+      and status in (''pending'', ''confirmed'')
+      and (booking_date + start_time) > (now() at time zone ''Europe/Brussels'')';
+end;
+$$;
 
 -- 3. Kopieën van allergieën in Supabase Auth --------------------------------------------
 update auth.users
 set raw_user_meta_data = raw_user_meta_data - 'allergies' - 'allergy_consent_at'
 where raw_user_meta_data ?| array['allergies', 'allergy_consent_at'];
 
-update auth.identities
-set identity_data = identity_data - 'allergies' - 'allergy_consent_at'
-where identity_data ?| array['allergies', 'allergy_consent_at'];
+do $$
+begin
+  -- Bestaat in elk Supabase-project, maar niet in de lokale testdatabase.
+  if to_regclass('auth.identities') is not null then
+    update auth.identities
+    set identity_data = identity_data - 'allergies' - 'allergy_consent_at'
+    where identity_data ?| array['allergies', 'allergy_consent_at'];
+  end if;
+end;
+$$;
