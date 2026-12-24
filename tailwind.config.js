@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // Hover enkel op toestellen met een muis: op touch blijft de stijl anders na een tik hangen.
-  future: { hoverOnlyWhenSupported: true },
+  // Geen `hoverOnlyWhenSupported`: een iPad meldt altijd een aanraakscherm, ook met muis of trackpad,
+  // en verliest daarmee elke hover op de site.
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',

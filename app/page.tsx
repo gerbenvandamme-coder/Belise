@@ -3,15 +3,14 @@ import Link from 'next/link';
 import { Palette } from 'lucide-react';
 import { NAIL_DESIGNER_ENABLED } from '@/lib/features';
 import BeautyLacquer from '@/components/BeautyLacquer';
-import { HomeFreeDays, HomePrices, HomeVisit, HomeWork } from '@/components/HomeSections';
+import HomeCrossroads from '@/components/HomeCrossroads';
 import JsonLd from '@/components/JsonLd';
 import { pageSchema } from '@/lib/structuredData';
 import { SALON } from '@/lib/salon';
 import { SITE_DESCRIPTION } from '@/lib/site';
 import { TREATMENT_CATEGORIES, visibleCategories } from '@/lib/treatments';
 import { fetchTreatmentCategories } from '@/lib/services';
-import { fetchNextFreeDays } from '@/lib/nextFreeDays';
-import { loadPortfolioEntries, pickHomeWork } from '@/lib/portfolioEntries';
+import { loadCutouts } from '@/lib/showcase';
 import { createPublicSupabase } from '@/lib/supabasePublic';
 import { fetchSiteContent } from '@/lib/siteContent';
 
@@ -19,15 +18,13 @@ import { fetchSiteContent } from '@/lib/siteContent';
 export const revalidate = 60;
 
 const buttonBase =
-  'inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium sm:px-6 transition-all duration-200 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:active:scale-100';
+  'inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium sm:px-6 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none';
 
 export default async function HomePage() {
   const client = createPublicSupabase();
-  const [allCategories, site, work, freeDays] = await Promise.all([
+  const [allCategories, site] = await Promise.all([
     client ? fetchTreatmentCategories(client) : TREATMENT_CATEGORIES,
     fetchSiteContent(client),
-    loadPortfolioEntries(client).then(pickHomeWork),
-    fetchNextFreeDays(client, 4),
   ]);
   const categories = visibleCategories(allCategories);
   const remote = (src: string) => !src.startsWith('/');
@@ -152,13 +149,13 @@ export default async function HomePage() {
             </div>
           </figure>
         </div>
-
       </section>
 
-      <HomeWork entries={work} />
-      <HomePrices categories={categories} />
-      <HomeFreeDays days={freeDays} />
-      <HomeVisit />
+      <HomeCrossroads
+        categoryTitles={categories.map((category) => category.title)}
+        cutouts={loadCutouts()}
+        ownerPhoto={site.aboutPhoto}
+      />
     </main>
   );
 }

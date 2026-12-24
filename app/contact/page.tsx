@@ -60,7 +60,7 @@ function ContactTile({
     <a
       href={href}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      className={`${base} hover:-translate-y-0.5 hover:shadow-luxe-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent active:scale-[0.985] active:duration-150 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100`}
+      className={`${base} hover:-translate-y-0.5 hover:shadow-luxe-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
     >
       {content}
     </a>

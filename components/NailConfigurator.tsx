@@ -534,7 +534,7 @@ export default function NailConfigurator() {
                     aria-pressed={active}
                     onClick={() => update('skin', tone.hex)}
                     style={{ backgroundColor: tone.hex }}
-                    className={`h-9 w-9 rounded-full border border-black/10 transition-transform duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-taupe ${
+                    className={`h-9 w-9 rounded-full border border-black/10 transition-transform duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-taupe ${
                       active ? 'ring-2 ring-primary ring-offset-2 ring-offset-canvas' : ''
                     }`}
                   />
@@ -588,7 +588,7 @@ export default function NailConfigurator() {
                   aria-pressed={design.color.toUpperCase() === preset.hex.toUpperCase()}
                   onClick={() => update('color', preset.hex)}
                   style={{ backgroundColor: preset.hex }}
-                  className={`h-8 w-8 rounded-full border border-black/10 transition-transform duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-taupe ${
+                  className={`h-8 w-8 rounded-full border border-black/10 transition-transform duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-taupe ${
                     design.color.toUpperCase() === preset.hex.toUpperCase()
                       ? 'ring-2 ring-primary ring-offset-2 ring-offset-canvas'
                       : ''

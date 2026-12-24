@@ -28,9 +28,6 @@ const NAIL_SETS: readonly { title: string; tags: string[] }[] = [
   { title: 'Zwarte french met strik', tags: ['french', 'nail art'] },
 ];
 
-/** Volgorde waarin de vaste sets op de homepage komen: afwisselend van kleur en stijl. */
-const HOME_NAIL_ORDER = [11, 16, 15, 1] as const;
-
 function toEntries(
   categoryId: PortfolioEntry['categoryId'],
   cutouts: readonly Cutout[],
@@ -61,15 +58,4 @@ export async function loadPortfolioEntries(
     ...(has('nails') ? [] : toEntries('nails', loadCutouts(), NAIL_SETS)),
     ...(has('hair') ? [] : toEntries('hair', loadHairCutouts())),
   ];
-}
-
-/** Vijf foto's voor de homepage: vier nagelsets en één haarstyling, aangevuld als er te weinig zijn. */
-export function pickHomeWork(entries: readonly PortfolioEntry[]): PortfolioEntry[] {
-  const nails = entries.filter((entry) => entry.categoryId === 'nails');
-  const hair = entries.filter((entry) => entry.categoryId === 'hair');
-  const builtIn = nails.length === NAIL_SETS.length && nails.every((entry) => entry.src.startsWith('/'));
-  const chosenNails = builtIn ? HOME_NAIL_ORDER.map((index) => nails[index]) : nails.slice(0, 4);
-  const picked = [...chosenNails.slice(0, 3), ...hair.slice(1, 2), ...chosenNails.slice(3)];
-  const rest = entries.filter((entry) => !picked.includes(entry));
-  return [...picked, ...rest].slice(0, 5);
 }

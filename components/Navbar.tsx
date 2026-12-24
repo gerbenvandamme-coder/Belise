@@ -154,7 +154,7 @@ export default function Navbar() {
 
           <Link
             href={CTA_HREF}
-            className="hidden rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-canvas shadow-sm transition-all duration-200 hover:bg-accent hover:shadow-md active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
+            className="hidden rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-canvas shadow-sm transition-all duration-200 hover:bg-accent hover:shadow-md motion-reduce:transition-none lg:inline-flex"
           >
             {CTA_LABEL}
           </Link>
@@ -224,7 +224,7 @@ export default function Navbar() {
           <Link
             href={CTA_HREF}
             onClick={closeMenu}
-            className="flex w-full items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-medium text-canvas shadow-sm transition-transform active:scale-[0.97]"
+            className="flex w-full items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-medium text-canvas shadow-sm transition-transform"
           >
             {CTA_LABEL}
           </Link>
