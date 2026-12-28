@@ -9,7 +9,7 @@
 // Herroept de klant zelf, dan verstuurt notify-cancellation de mails.
 //
 // Zelfde secrets als notify-cancellation: RESEND_API_KEY, MAIL_FROM, SALON_NOTIFY_EMAIL.
-// Extra (optioneel): SITE_URL, bv. https://www.belise.be
+// Extra (optioneel): SITE_URL, bv. https://www.belisebeauty.be
 //
 // Uitrollen: supabase functions deploy notify-booking
 // (of in het dashboard: Edge Functions → Deploy a new function → deze code plakken).
@@ -30,7 +30,7 @@ const json = (body: unknown, status = 200) =>
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://www.belise.be').replace(/\/$/, '');
+const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://www.belisebeauty.be').replace(/\/$/, '');
 const KINDS = ['requested', 'confirmed', 'moved', 'salon_cancelled'] as const;
 type Kind = (typeof KINDS)[number];
 type Treatment = { label?: string; title?: string; price_euro?: number };

@@ -56,7 +56,8 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         priority: 1,
         why: 'Maakt de tabellen, beveiligingsregels en opslagmappen aan.',
         steps: [
-          'Supabase → SQL Editor, de bestanden uit supabase/migrations/ in deze volgorde uitvoeren:',
+          'Nieuw project: maak met supabase/bundel.sh één bestand van alle migraties en voer dat één keer uit in de SQL Editor. Dan mag je de rest van deze lijst overslaan.',
+          'Bestaand project: enkel de nieuwe bestanden uit supabase/migrations/ uitvoeren, in deze volgorde:',
           '1 init_belise · 2 whitelist_availability · 3 whitelist_create_booking · 4 admin_services_site_settings',
           '5 harden_bookings · 6 nail_design_and_massage · 7 portfolio_and_messages · 8 portfolio_frames · 9 klantbeheer_en_site · 10 herroeping_en_limieten · 11 boekingsmails · 12 avg_wissen_en_allergie · 13 beveiliging_en_rechten · 14 fototoestemming · 15 boekvenster_en_tweestaps · 16 dagelijkse_opruiming · 17 salon_plant_zelf',
           'Voer elk bestand één keer uit. Nummer 4 later opnieuw uitvoeren zet verwijderde behandelingen terug; nummer 5, 6, 10, 13 of 15 zet oudere regels terug.',
@@ -71,9 +72,11 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         why: 'De hosting (gratis Netlify-plan, commercieel gebruik toegestaan) hoort bij de salon. Het gratis plan heeft maar één gebruiker; de ontwikkelaar beheert die login via een gedeelde kluis in een wachtwoordmanager.',
         steps: [
           'Account op netlify.com met het e-mailadres van de salon, met tweestapsverificatie (2FA).',
-          'Add new project → Import from Git → GitHub → repository Belise (publiek, dus geen extra Git-lid nodig).',
+          'Add new project → Import from Git → GitHub → repository Belise (publiek laten: het gratis plan aanvaardt bij een private repository enkel commits van het accountlid zelf).',
           'Build-instellingen komen uit netlify.toml; niets aanpassen.',
           'Site-naam: belise (adres wordt dan https://belise.netlify.app).',
+          'Na de eerste geslaagde deploy: "Make public" kiezen. Nieuwe Netlify-projecten zijn standaard niet publiek zichtbaar.',
+          'Gratis plan: 300 credits per maand en 15 per productie-deploy. Zijn ze op, dan gaat de site offline tot de volgende maand. Bundel wijzigingen dus voor ze naar main gaan.',
         ],
         where: 'netlify.com',
       },
@@ -99,7 +102,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         why: 'Zonder eigen mailserver stuurt Supabase de inlogcode enkel naar teamleden: klanten kunnen zich dan niet registreren.',
         steps: [
           'Account op resend.com (gratis plan) met het e-mailadres van de salon.',
-          'Domains → domein toevoegen, regio eu-west-1; de DNS-records (SPF, DKIM) die Resend toont bij de domeinregistrar zetten en laten verifiëren.',
+          'Domains → domein toevoegen, regio eu-west-1; de DNS-records (SPF, DKIM) die Resend toont in de DNS-zone bij OVHcloud zetten en laten verifiëren.',
           'API Keys → sleutel met enkel "Sending access" aanmaken.',
           'Supabase → Authentication → Emails → SMTP Settings → Enable custom SMTP: host smtp.resend.com, poort 465, gebruiker resend, wachtwoord = de API-sleutel, afzender no-reply@ het domein, naam Belise.',
           'Supabase → Authentication → Emails → Templates: Nederlandse teksten uit supabase/templates/ plakken.',
@@ -139,7 +142,7 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         priority: 1,
         why: 'Klanten krijgen een mail bij boeken, bevestigen en annuleren; de salon krijgt een melding bij een aanvraag of herroeping. De bevestiging op een duurzame drager is verplicht (art. VI.46 en VI.61/2 WER).',
         steps: [
-          'Supabase → Edge Functions → Secrets: RESEND_API_KEY, MAIL_FROM ("Belise <no-reply@belise.be>"), SALON_NOTIFY_EMAIL en SITE_URL (https://www.belise.be).',
+          'Supabase → Edge Functions → Secrets: RESEND_API_KEY, MAIL_FROM ("Belise <no-reply@belisebeauty.be>"), SALON_NOTIFY_EMAIL en SITE_URL (https://www.belisebeauty.be).',
           'Functies notify-booking en notify-cancellation uitrollen (code in supabase/functions/). Opnieuw uitrollen na elke wijziging in die mappen.',
           'Testen: als testklant boeken, als beheerder bevestigen, als testklant herroepen; telkens de mails nakijken.',
         ],
@@ -153,8 +156,8 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
         why: 'De inloglink in de mail moet terugleiden naar de site, en Supabase stuurt enkel door naar adressen die je zelf goedkeurt.',
         steps: [
           'Supabase → Authentication → URL Configuration.',
-          'Site URL: https://www.belise.be (of zolang er geen domein is: https://belise.netlify.app).',
-          'Redirect URLs: https://www.belise.be/auth/callback en https://belise.netlify.app/auth/callback.',
+          'Site URL: https://www.belisebeauty.be (of zolang er geen domein is: https://belise.netlify.app).',
+          'Redirect URLs: https://www.belisebeauty.be/auth/callback en https://belise.netlify.app/auth/callback.',
         ],
         where: 'Supabase → Authentication',
       },
@@ -174,15 +177,15 @@ export const TODO_GROUPS: readonly TodoGroup[] = [
       },
       {
         id: 'domein-netlify',
-        title: 'Eigen domein koppelen (bv. belise.be)',
+        title: 'Domein belisebeauty.be registreren en koppelen',
         owner: 'samen',
         priority: 1,
-        why: 'Nodig voor een afzenderadres van de zaak (Resend) en oogt professioneler; telt ook mee voor Google en AI-assistenten.',
+        why: 'Eerst doen: zonder domein kan Resend geen inlogcodes en afspraakmails naar klanten sturen. belise.be is al van een ander bedrijf.',
         steps: [
-          'Domein registreren op naam van de zaak bij een registrar naar keuze.',
-          'Netlify → Domain management → Add a domain: www.belise.be als hoofddomein, belise.be stuurt door.',
-          'Bij de registrar de DNS-records zetten die Netlify toont (www: CNAME naar belise.netlify.app; kale domein: het A-record dat Netlify geeft). HTTPS-certificaat volgt automatisch.',
-          'In Netlify NEXT_PUBLIC_SITE_URL = https://www.belise.be zetten, opnieuw deployen en de Supabase-URL’s (taak hierboven) aanpassen.',
+          'Eigenares registreert belisebeauty.be bij OVHcloud, op naam van de zaak, met automatische verlenging.',
+          'Netlify → Domain management → Add a domain: www.belisebeauty.be als hoofddomein, belisebeauty.be stuurt door.',
+          'OVHcloud → Domeinnamen → DNS-zone: www als CNAME naar belise.netlify.app. en het kale domein als A-record naar 75.2.60.5. Verwijder eerst de records die OVHcloud daar standaard zet voor www en het kale domein (ook AAAA). Neem altijd de waarden over die Netlify toont. Het HTTPS-certificaat volgt automatisch.',
+          'In Netlify NEXT_PUBLIC_SITE_URL = https://www.belisebeauty.be zetten, opnieuw deployen en de Supabase-URL’s (taak hierboven) aanpassen.',
         ],
       },
       {
