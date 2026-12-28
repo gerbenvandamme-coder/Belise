@@ -7,7 +7,7 @@
 //
 // Secrets (Supabase → Edge Functions → Secrets), nooit in de site of op Netlify:
 //   RESEND_API_KEY        sleutel met enkel "Sending access"
-//   MAIL_FROM             bv. "Belise <no-reply@belise.be>"
+//   MAIL_FROM             bv. "Belise <no-reply@belisebeauty.be>"
 //   SALON_NOTIFY_EMAIL    bv. lisevrijders@outlook.com
 // SUPABASE_URL en SUPABASE_ANON_KEY zet Supabase zelf.
 //

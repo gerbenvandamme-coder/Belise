@@ -40,7 +40,7 @@ const securityHeaders = [
 
 /**
  * Publieke basis-URL van de site.
- * Volgorde: NEXT_PUBLIC_SITE_URL (zelf ingesteld, bv. https://www.belise.be)
+ * Volgorde: NEXT_PUBLIC_SITE_URL (zelf ingesteld, bv. https://www.belisebeauty.be)
  * → URL (zet Netlify automatisch) of VERCEL_PROJECT_PRODUCTION_URL (zet Vercel automatisch)
  * → vaste terugvaloptie.
  * Wordt bij de build vastgelegd, zodat ook browsercode dezelfde waarde ziet.
